@@ -44,8 +44,8 @@
     background:linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
     color:#fff; padding:calc(12px + env(safe-area-inset-top)) 16px 12px;
     font-weight:700; font-size:17px; letter-spacing:-.01em;
-    box-shadow:0 4px 20px -4px rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.06);
-    backdrop-filter:saturate(18px) blur(10px);
+    box-shadow:0 8px 32px -8px rgba(0,0,0,.25), 0 4px 12px rgba(0,0,0,.12);
+    backdrop-filter:saturate(20px) blur(12px);
   }
   header .brand { display:flex; align-items:center; gap:10px; }
   header .ic { width:26px; height:26px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.2)); }
@@ -100,11 +100,13 @@
   /* Cards & Executive KPI Grid */
   .card {
     background:var(--surf); border:1px solid var(--line); border-radius:var(--r-sm);
-    padding:16px; margin-bottom:14px; box-shadow:var(--sh-sm);
-    transition:box-shadow .2s ease, transform .15s ease;
+    padding:16px; margin-bottom:14px;
+    box-shadow:0 4px 16px -4px rgba(15,23,42,.10), 0 2px 6px rgba(15,23,42,.06);
+    transition:all .3s ease;
   }
   .card:hover {
-    box-shadow:var(--sh-md); transform:translateY(-2px);
+    box-shadow:0 8px 24px -4px rgba(15,23,42,.15), 0 4px 12px rgba(15,23,42,.08);
+    transform:translateY(-4px);
   }
   .card > b { font-size:15.5px; letter-spacing:-.01em; color:var(--ink); }
   .card.mat { border-top:3px solid var(--mat); background:linear-gradient(180deg, rgba(255,247,237,.55) 0%, #fff 48px); }
@@ -155,14 +157,18 @@
   /* Buttons */
   button.btn {
     display:inline-flex; align-items:center; justify-content:center; gap:8px;
-    background:var(--pri); color:#fff; border:1px solid transparent;
+    background:linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);
+    color:#fff; border:1px solid transparent;
     padding:12px 20px; min-height:46px; border-radius:var(--r-sm);
     cursor:pointer; font-size:15px; font-weight:600; font-family:inherit;
-    box-shadow:0 2px 8px rgba(13,148,136,.20), 0 1px 3px rgba(0,0,0,.10);
-    transition:background .18s ease, transform .12s ease, box-shadow .15s;
+    box-shadow:0 4px 16px -4px rgba(13,148,136,.25), 0 2px 6px rgba(13,148,136,.12);
+    transition:all .3s ease;
   }
-  button.btn:hover:not(:disabled) { background:var(--upah); }
-  button.btn:active:not(:disabled) { transform:scale(.97); }
+  button.btn:hover:not(:disabled) {
+    background:linear-gradient(135deg, #14b8a6 0%, #0d9488 100%);
+    transform:translateY(-2px);
+  }
+  button.btn:active:not(:disabled) { transform:scale(.96); }
   button.btn.sec {
     background:var(--surf); color:var(--sec); border:1.5px solid #cbd5e1; box-shadow:0 1px 3px rgba(0,0,0,.05);
   }
