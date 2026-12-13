@@ -91,7 +91,7 @@
   <symbol id="i-audit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></g></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></g></symbol>
 </svg>
-<header><svg class="ic"><use href="#i-helm"/></svg><span>Biaya Kontrakan <span style="font-weight:400;font-size:12px;opacity:.8">versi 6</span></span></header>
+<header><svg class="ic"><use href="#i-helm"/></svg><span>Biaya Kontrakan <span style="font-weight:400;font-size:12px;opacity:.8">versi 7</span></span></header>
 <nav id="nav">
   <button data-t="rekap" class="on"><svg class="ic" style="color:#5f6368"><use href="#i-chart"/></svg>Rekap</button>
   <button data-t="nota"><svg class="ic" style="color:var(--mat)"><use href="#i-receipt"/></svg>Nota</button>
@@ -131,7 +131,9 @@
   <div class="card">
     <b>Ekspor PDF</b>
     <p class="muted">Laporan rekap untuk disimpan, dicetak, atau dikirim (misalnya ke pemilik atau keluarga).</p>
-    <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:#202124"><input type="checkbox" id="pdfRinci" checked style="width:auto"> Sertakan rincian material &amp; upah</label>
+    <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:#202124"><input type="checkbox" id="pdfDiagram" checked style="width:auto"> Sertakan diagram pengeluaran bulanan &amp; progres</label>
+    <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:#202124;margin-top:6px"><input type="checkbox" id="pdfRinci" checked style="width:auto"> Sertakan rincian material &amp; upah</label>
+    <div id="pdfNamaInfo" class="muted" style="margin-top:8px"></div>
     <p class="row"><button class="btn" id="btnPdf">Buat PDF Rekap</button> <span id="pdfMsg"></span></p>
   </div>
 </section>
@@ -240,12 +242,16 @@
 
 <!-- BANDINGKAN -->
 <section id="bandingkan">
-  <div class="sub-tabs">
-    <button class="btn sec" data-bd="barang">Per barang</button>
-    <button class="btn sec" data-bd="toko">Per toko</button>
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <div class="sub-tabs" style="margin-bottom:0">
+      <button class="btn sec" data-bd="barang">Per barang</button>
+      <button class="btn sec" data-bd="toko">Per toko</button>
+    </div>
+    <button class="btn sec" id="btnKelolaNama">Samakan nama mirip <span id="bdAliasBadge" class="badge" style="display:none;margin-left:4px"></span></button>
   </div>
   <div style="margin-bottom:10px"><input id="bdCari" type="search" placeholder="Cari barang atau toko…"></div>
   <p class="muted" id="bdInfo"></p>
+  <div id="bdAliasInfo"></div>
   <div id="bdBox"></div>
 </section>
 
@@ -282,6 +288,11 @@
     <p><button class="btn" id="btnSet">Simpan Pengaturan</button> <span id="sMsg"></span></p>
   </div>
   <div class="card">
+    <b>Penyeragaman nama toko &amp; barang</b>
+    <p class="muted">Nama toko atau barang yang mirip (misal <i>Seri Kaya Bangunan</i> &amp; <i>Seri Jaya</i>, atau <i>Semen Tiga Roda</i> &amp; <i>Tiga Roda</i>) otomatis disatukan di rekap PDF dan tab Bandingkan. Anda juga bisa mengatur nama pilihannya atau menerapkan secara permanen ke data.</p>
+    <p class="row"><button class="btn sec" id="btnSetNama">Kelola &amp; samakan nama</button></p>
+  </div>
+  <div class="card">
     <b>Cadangan data</b>
     <div class="msg warn">Data hanya ada di iPad ini. Buat cadangan secara berkala (misal seminggu sekali) dan simpan ke iCloud Drive / Files. Jika data Safari terhapus atau iPad diganti, cadangan inilah yang menyelamatkan data Anda.</div>
     <div class="row">
@@ -309,7 +320,7 @@ const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 600
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const MODEL = { GEMINI: 'gemini-3.6-flash', CLAUDE: 'claude-sonnet-5-5' }; // bisa diganti di tab Pengaturan
 const KAT_DEF = ['Persiapan & Lahan','Pondasi','Dinding & Plester','Lantai & Keramik','Atap','Pintu & Jendela','Listrik','Plumbing & Sanitasi','Cat & Finishing','Lain-lain'];
-let SET = { provider: '', geminiKey: '', claudeKey: '', kategori: KAT_DEF.slice(), anggaran: {} };
+let SET = { provider: '', geminiKey: '', claudeKey: '', kategori: KAT_DEF.slice(), anggaran: {}, aliasToko: {}, aliasBarang: {}, pisahToko: [], pisahBarang: [] };
 let cur = {}, rwMode = 'nota', uEdit = null, previewUrl = null, modalUrl = null;
 
 /* ---------- Database lokal (IndexedDB) ---------- */
@@ -340,6 +351,10 @@ async function loadSet() {
   const s = await DB.get('kv', 'settings');
   if (s) SET = Object.assign(SET, s.v);
   if (!SET.kategori || !SET.kategori.length) SET.kategori = KAT_DEF.slice();
+  if (!SET.aliasToko) SET.aliasToko = {};
+  if (!SET.aliasBarang) SET.aliasBarang = {};
+  if (!Array.isArray(SET.pisahToko)) SET.pisahToko = [];
+  if (!Array.isArray(SET.pisahBarang)) SET.pisahBarang = [];
 }
 const saveSet = () => DB.put('kv', { k: 'settings', v: SET });
 
@@ -389,6 +404,13 @@ async function rekap() {
     (bs.length ? bs.map(k => `<tr><td>${esc(k)}</td><td class="r tm">${rp(bln[k].m)}</td><td class="r tu">${rp(bln[k].u)}</td><td class="r"><b>${rp(bln[k].m + bln[k].u)}</b></td></tr>`).join('')
       : '<tr><td colspan="4" class="muted">Belum ada data.</td></tr>');
   $('chDonut').innerHTML = donutSVG(tm, tu); $('chKat').innerHTML = batangKategori(R); $('chBln').innerHTML = kolomBulan(R);
+  const notas = await DB.all('nota');
+  const peta = bangunPetaNama(notas, R.items);
+  const jtToko = peta.tokoGroups.length, jtBrg = peta.barangGroups.length;
+  $('pdfNamaInfo').innerHTML = (jtToko || jtBrg)
+    ? `<span>${jtToko ? jtToko + ' grup toko' : ''}${jtToko && jtBrg ? ' &amp; ' : ''}${jtBrg ? jtBrg + ' grup barang' : ''} mirip otomatis disatukan agar rekap lebih ringkas.</span> <button type="button" class="ln" id="btnRekapNama" style="padding:2px 6px">Atur / permanenkan</button>`
+    : '';
+  if ($('btnRekapNama')) $('btnRekapNama').onclick = () => bukaKelolaNama('toko');
 }
 async function simpanAng() {
   document.querySelectorAll('.ang').forEach(i => { SET.anggaran[i.dataset.k] = parseFloat(i.value) || 0; });
@@ -784,7 +806,7 @@ $('btnEkspor').onclick = async () => {
     const files = await DB.all('file');
     const data = { versi: 3, progress: await DB.allX('progress'), tanggal: new Date().toISOString(), nota: await DB.allX('nota'), item: await DB.allX('item'), upah: await DB.allX('upah'), log: await DB.all('log'),
       file: await Promise.all(files.map(async f => ({ id: f.id, mime: f.mime, name: f.name, data: await b64(f.blob), thumb: f.thumb ? await b64(f.thumb) : null }))),
-      pengaturan: { kategori: SET.kategori, anggaran: SET.anggaran } };
+      pengaturan: { kategori: SET.kategori, anggaran: SET.anggaran, aliasToko: SET.aliasToko, aliasBarang: SET.aliasBarang, pisahToko: SET.pisahToko, pisahBarang: SET.pisahBarang } };
     $('bMsg').innerHTML = '';
     dialogFile(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'cadangan-kontrakan-' + hariIni() + '.json', 'Cadangan siap');
   } catch (e) { $('bMsg').innerHTML = `<div class="msg bad">${esc(e.message)}</div>`; }
@@ -816,11 +838,352 @@ $('fImpor').onchange = async e => {
       d.nota.forEach(x => N.put(x)); d.item.forEach(x => I.put(x)); d.upah.forEach(x => U.put(x)); (d.log || []).forEach(x => L.put(x)); (d.progress || []).forEach(x => P.put(x));
       (d.file || []).forEach(x => F.put({ id: x.id, mime: x.mime, name: x.name, blob: blobOf(x), thumb: x.thumb ? blobOf({ data: x.thumb, mime: 'image/jpeg' }) : undefined }));
     });
-    if (d.pengaturan) { SET.kategori = d.pengaturan.kategori || SET.kategori; SET.anggaran = d.pengaturan.anggaran || SET.anggaran; await saveSet(); }
+    if (d.pengaturan) {
+      SET.kategori = d.pengaturan.kategori || SET.kategori; SET.anggaran = d.pengaturan.anggaran || SET.anggaran;
+      SET.aliasToko = d.pengaturan.aliasToko || SET.aliasToko || {}; SET.aliasBarang = d.pengaturan.aliasBarang || SET.aliasBarang || {};
+      SET.pisahToko = d.pengaturan.pisahToko || SET.pisahToko || []; SET.pisahBarang = d.pengaturan.pisahBarang || SET.pisahBarang || [];
+      await saveSet();
+    }
     $('bMsg').innerHTML = '<div class="msg ok">Data berhasil dipulihkan ✓</div>'; isiSet(); $('uKat').innerHTML = optKat();
   } catch (err) { $('bMsg').innerHTML = `<div class="msg bad">${esc(err.message)}</div>`; }
   e.target.value = '';
 };
+
+/* ---------- Penyeragaman nama toko & barang ---------- */
+const TOKO_STOP = new Set(['toko','tk','tb','ud','cv','pt','pd','fa','kios','warung','depot','depo','gudang','grosir','eceran','agen','distributor','bangunan','material','matrial','bahan','store','shop']);
+const TOKO_UMUM = new Set(['jaya','abadi','makmur','berkah','baru','maju','sumber','sinar','putra','karya','indah','mulia','utama','sejahtera','mandiri','sentosa','sukses','harapan','rejeki','rezeki']);
+const BARANG_KAT = new Set(['semen','cat','pipa','besi','kayu','batu','pasir','keramik','granit','lampu','kabel','lem','paku','baut','sekrup','kran','keran','engsel','kunci','triplek','triplex','kaso','reng','hollow','gypsum','seng','spandek','baja','genteng','bata','hebel','plitur','thinner','kuas','rol','selang','saklar','stopkontak','fitting','mcb']);
+const SAT_MAP = { zak:'sak', sak:'sak', bh:'buah', buah:'buah', pcs:'buah', biji:'buah', pc:'buah', btg:'btg', batang:'btg', lbr:'lbr', lembar:'lbr', mtr:'m', meter:'m', m:'m', klg:'klg', kaleng:'klg', kilo:'kg', kg:'kg', rol:'roll', roll:'roll', dos:'dus', dus:'dus', box:'dus', kardus:'dus', ktk:'dus', kotak:'dus', kubik:'m3', m3:'m3' };
+const normSat = s => { const k = String(s || '').trim().toLowerCase().replace(/\.+$/g, ''); return SAT_MAP[k] || k; };
+const normNama = s => String(s == null ? '' : s).toLowerCase().replace(/[.,\/\\\-_()\[\]{}:;"'`~!?@#$%^&*+=<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+const prepBarang = s => String(s == null ? '' : s).replace(/\b3\s*roda\b/gi, 'tiga roda');
+const ekstrakAngka = s => { const m = String(s || '').toLowerCase().match(/\d+(?:[.,\/x×]\d+)*/g); return m ? m.map(x => x.replace(/,/g, '.').replace(/×/g, 'x')) : []; };
+const pairKey = (a, b) => a < b ? a + '||' + b : b + '||' + a;
+
+function lev(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j), prev2 = null;
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + cost);
+      cur.push(v);
+    }
+    prev2 = prev; prev = cur;
+  }
+  return prev[n];
+}
+
+function tokoMirip(a, b) {
+  const na = normNama(a), nb = normNama(b);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  const da = ekstrakAngka(a), db = ekstrakAngka(b);
+  if ((da.length || db.length) && da.join('|') !== db.join('|')) return false;
+  const ta = na.split(' ').filter(Boolean), tb = nb.split(' ').filter(Boolean);
+  let ca = ta.filter(w => !TOKO_STOP.has(w)), cb = tb.filter(w => !TOKO_STOP.has(w));
+  if (!ca.length) ca = ta; if (!cb.length) cb = tb;
+  const ja = ca.join(''), jb = cb.join('');
+  if (ja === jb) return true;
+  const maxL = Math.max(ja.length, jb.length);
+  if (maxL >= 5 && 1 - lev(ja, jb) / maxL >= 0.78) return true;
+  const sh = ca.length <= cb.length ? ca : cb, lg = ca.length <= cb.length ? cb : ca;
+  if (sh.length >= 2) {
+    const used = new Set(); let hit = 0;
+    sh.forEach(u => {
+      const idx = lg.findIndex((v, j) => !used.has(j) && (u === v || (Math.max(u.length, v.length) >= 4 && lev(u, v) <= 1) || (Math.max(u.length, v.length) >= 7 && lev(u, v) <= 2)));
+      if (idx >= 0) { used.add(idx); hit++; }
+    });
+    if (hit === sh.length && sh.length / lg.length >= 0.6) return true;
+  } else if (sh.length === 1 && lg.length === 2) {
+    if (sh[0].length >= 5 && !TOKO_UMUM.has(sh[0]) && lg.includes(sh[0])) return true;
+  }
+  return false;
+}
+
+function barangMirip(a, b) {
+  const pa = prepBarang(a), pb = prepBarang(b);
+  const na = normNama(pa), nb = normNama(pb);
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  const da = ekstrakAngka(pa), db = ekstrakAngka(pb);
+  if (da.join('|') !== db.join('|')) return false;
+  const ta = na.split(' ').filter(Boolean), tb = nb.split(' ').filter(Boolean);
+  const ja = ta.join(''), jb = tb.join('');
+  if (ja === jb) return true;
+  const maxL = Math.max(ja.length, jb.length);
+  if (maxL >= 6 && 1 - lev(ja, jb) / maxL >= 0.84) return true;
+  const sh = ta.length <= tb.length ? ta : tb, lg = ta.length <= tb.length ? tb : ta;
+  if (sh.length && sh.length < lg.length) {
+    const used = new Set(); let hit = 0;
+    sh.forEach(u => {
+      const idx = lg.findIndex((v, j) => !used.has(j) && (u === v || (Math.max(u.length, v.length) >= 5 && lev(u, v) <= 1)));
+      if (idx >= 0) { used.add(idx); hit++; }
+    });
+    if (hit === sh.length) {
+      const extra = lg.filter((_, j) => !used.has(j));
+      const hasBrand = sh.some(w => !BARANG_KAT.has(w));
+      if (hasBrand && extra.length && extra.every(w => BARANG_KAT.has(w))) return true;
+    }
+  }
+  return false;
+}
+
+function buatPemetaNama(rawCounts, opts) {
+  const { aliasMap, pisahList, miripFn, preferLonger, fallback } = opts;
+  const pisah = new Set((pisahList || []).map(p => pairKey(p[0], p[1])));
+  const byNorm = {};
+  Object.keys(rawCounts).forEach(raw => {
+    const t = String(raw || '').trim(); if (!t) return;
+    const norm = normNama(t); if (!norm) return;
+    const c = rawCounts[raw] || 1;
+    if (!byNorm[norm]) byNorm[norm] = { norm, rep: t, count: 0, forms: {} };
+    byNorm[norm].count += c;
+    byNorm[norm].forms[t] = (byNorm[norm].forms[t] || 0) + c;
+    if (byNorm[norm].forms[t] > (byNorm[norm].forms[byNorm[norm].rep] || 0)) byNorm[norm].rep = t;
+  });
+  const nodes = Object.values(byNorm).sort((a, b) => b.count - a.count || a.rep.localeCompare(b.rep));
+  const groupsByTarget = {}, unaliased = [];
+  nodes.forEach(nd => {
+    const al = aliasMap && aliasMap[nd.norm];
+    if (al) {
+      const tk = normNama(al) || al;
+      if (!groupsByTarget[tk]) groupsByTarget[tk] = { canonical: al, members: [], manual: true };
+      groupsByTarget[tk].members.push(nd);
+    } else unaliased.push(nd);
+  });
+
+  // Gabungkan unaliased yang cocok ke grup alias yang sudah ada (jika tidak dipisah & tidak konflik)
+  const still = [];
+  unaliased.forEach(nd => {
+    let joined = null;
+    for (const tk of Object.keys(groupsByTarget)) {
+      const g = groupsByTarget[tk];
+      const ok = g.members.some(m => miripFn(nd.rep, m.rep)) && g.members.every(m => !pisah.has(pairKey(nd.norm, m.norm)));
+      if (ok) { joined = g; break; }
+    }
+    if (joined) joined.members.push(nd); else still.push(nd);
+  });
+
+  // Klasterisasi otomatis untuk sisanya
+  const clusters = [];
+  still.forEach(nd => {
+    let hit = null;
+    for (const cl of clusters) {
+      if (miripFn(nd.rep, cl[0].rep) && cl.every(m => !pisah.has(pairKey(nd.norm, m.norm)))) { hit = cl; break; }
+    }
+    if (hit) hit.push(nd); else clusters.push([nd]);
+  });
+
+  const normToCanon = {};
+  const groups = [];
+  const pilihCanon = members => {
+    const sorted = members.slice().sort((a, b) => {
+      if (b.count !== a.count) return b.count - a.count;
+      return preferLonger ? (b.rep.length - a.rep.length) : (a.rep.length - b.rep.length);
+    });
+    return sorted[0].rep;
+  };
+  Object.values(groupsByTarget).forEach(g => {
+    g.members.forEach(m => { normToCanon[m.norm] = g.canonical; });
+    groups.push({ canonical: g.canonical, variants: g.members, totalCount: g.members.reduce((s, m) => s + m.count, 0), manual: true });
+  });
+  clusters.forEach(cl => {
+    const canon = pilihCanon(cl);
+    cl.forEach(m => { normToCanon[m.norm] = canon; });
+    if (cl.length > 1) groups.push({ canonical: canon, variants: cl, totalCount: cl.reduce((s, m) => s + m.count, 0), manual: false });
+  });
+  groups.sort((a, b) => b.totalCount - a.totalCount || a.canonical.localeCompare(b.canonical));
+
+  return {
+    map(raw) {
+      const t = String(raw || '').trim();
+      if (!t) return fallback || '';
+      const norm = normNama(t);
+      return normToCanon[norm] || t;
+    },
+    groups,
+    nodes
+  };
+}
+
+function bangunPetaNama(notas, items) {
+  const tc = {}, bc = {};
+  (notas || []).forEach(n => { const t = String(n.toko || '').trim(); if (t) tc[t] = (tc[t] || 0) + 1; });
+  (items || []).forEach(i => { const b = String(i.nama || '').trim(); if (b) bc[b] = (bc[b] || 0) + 1; });
+  const tm = buatPemetaNama(tc, { aliasMap: SET.aliasToko, pisahList: SET.pisahToko, miripFn: tokoMirip, preferLonger: false, fallback: '(tanpa toko)' });
+  const bm = buatPemetaNama(bc, { aliasMap: SET.aliasBarang, pisahList: SET.pisahBarang, miripFn: barangMirip, preferLonger: true, fallback: '' });
+  return { toko: tm.map, barang: bm.map, tokoGroups: tm.groups, barangGroups: bm.groups, tokoNodes: tm.nodes, barangNodes: bm.nodes };
+}
+
+async function terapkanNamaPermanen(jenis, normSet, targetName) {
+  targetName = String(targetName || '').trim();
+  if (!targetName) return 0;
+  let berubah = 0;
+  if (jenis === 'toko') {
+    const notas = (await DB.all('nota')).filter(n => normSet.has(normNama(n.toko)) && String(n.toko).trim() !== targetName);
+    if (notas.length) {
+      await DB.multi(['nota'], N => { notas.forEach(n => N.put(Object.assign({}, n, { toko: targetName }))); });
+      for (const n of notas) {
+        await catat('ubah', 'nota', n.id, ringNotaJudul(Object.assign({}, n, { toko: targetName })), { nota: n, items: [] }, { nota: Object.assign({}, n, { toko: targetName }), items: [] });
+      }
+      berubah = notas.length;
+    }
+    normSet.forEach(k => { delete SET.aliasToko[k]; });
+  } else {
+    const items = (await DB.all('item')).filter(i => normSet.has(normNama(i.nama)) && String(i.nama).trim() !== targetName);
+    if (items.length) {
+      await DB.multi(['item'], I => { items.forEach(i => I.put(Object.assign({}, i, { nama: targetName }))); });
+      for (const i of items) {
+        const baru = Object.assign({}, i, { nama: targetName });
+        await catat('ubah', 'item', i.id, baru.nama, i, baru);
+      }
+      berubah = items.length;
+    }
+    normSet.forEach(k => { delete SET.aliasBarang[k]; });
+  }
+  await saveSet();
+  return berubah;
+}
+
+let knTab = 'toko';
+async function bukaKelolaNama(tabAwal) {
+  if (tabAwal) knTab = tabAwal;
+  const [notas, items] = await Promise.all([DB.all('nota'), DB.all('item')]);
+  const peta = bangunPetaNama(notas, items);
+  const isT = knTab === 'toko';
+  const groups = isT ? peta.tokoGroups : peta.barangGroups;
+  const nodes = isT ? peta.tokoNodes : peta.barangNodes;
+  const pisahArr = isT ? SET.pisahToko : SET.pisahBarang;
+  const unit = isT ? 'nota' : 'item';
+
+  const groupHTML = groups.length ? groups.map((g, idx) => {
+    const chips = g.variants.map(v => `<button type="button" class="ln kn-pick" data-idx="${idx}" data-val="${esc(v.rep)}" style="background:#f1f3f4;border-radius:12px;padding:3px 9px;font-size:12px;margin:2px">${esc(v.rep)} <span class="muted">(${v.count})</span></button>`).join('');
+    return `<div class="card" style="text-align:left;margin-bottom:10px" data-gidx="${idx}">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <span class="badge">${g.manual ? 'Aturan tersimpan' : 'Terdeteksi mirip'}</span>
+        <span class="muted">${g.variants.length} variasi · ${g.totalCount} ${unit}</span>
+      </div>
+      <div style="margin-bottom:8px">${chips}</div>
+      <label>Satu nama yang dipakai di rekap &amp; perbandingan</label>
+      <input class="kn-inp" data-idx="${idx}" value="${esc(g.canonical)}">
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="btn sec kn-rule" data-idx="${idx}">Simpan aturan</button>
+        <button type="button" class="btn kn-perm" data-idx="${idx}">Terapkan ke data</button>
+        ${g.variants.length > 1 ? `<button type="button" class="ln kn-split" data-idx="${idx}" style="color:var(--bad)">Pisahkan</button>` : ''}
+      </div>
+    </div>`;
+  }).join('') : `<div class="card muted" style="text-align:left">Tidak ada nama ${isT ? 'toko' : 'barang'} mirip yang perlu digabung saat ini.</div>`;
+
+  const manualHTML = nodes.length >= 2 ? `<details class="card" style="text-align:left"><summary><b>Gabung nama secara manual</b> <span class="muted">— pilih 2 atau lebih nama untuk disatukan</span></summary>
+    <div style="margin-top:10px;max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px">
+      ${nodes.map(n => `<label style="display:flex;gap:8px;align-items:center;font-size:14px;color:#202124;padding:3px 0"><input type="checkbox" class="kn-chk" value="${esc(n.rep)}" data-norm="${esc(n.norm)}" style="width:auto"> ${esc(n.rep)} <span class="muted">(${n.count} ${unit})</span></label>`).join('')}
+    </div>
+    <label style="margin-top:8px">Jadikan satu nama:</label>
+    <input id="knManVal" placeholder="Ketik atau pilih nama tujuan">
+    <div class="row" style="margin-top:8px">
+      <button type="button" class="btn sec" id="knManRule">Simpan aturan</button>
+      <button type="button" class="btn" id="knManPerm">Terapkan ke data</button>
+    </div></details>` : '';
+
+  const pisahHTML = pisahArr.length ? `<details class="card" style="text-align:left"><summary><b>Pasangan yang dipisahkan (${pisahArr.length})</b></summary>
+    <div style="margin-top:8px">${pisahArr.map((p, i) => `<div class="row" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><span>${esc(p[0])} ≠ ${esc(p[1])}</span><button type="button" class="ln kn-unsplit" data-pi="${i}">Izinkan gabung</button></div>`).join('')}</div></details>` : '';
+
+  $('mBody').innerHTML = `<div class="card" style="max-width:620px;margin:10px auto;text-align:left">
+    <b>Samakan nama toko &amp; barang</b>
+    <p class="muted">Nama yang mirip otomatis disatukan di PDF rekap dan tab Bandingkan. Pilih atau ubah nama utamanya di sini, atau klik "Terapkan ke data" untuk memperbarui semua catatan.</p>
+    <div class="sub-tabs">
+      <button type="button" class="btn sec ${isT ? 'on' : ''}" id="knTabToko">Toko (${peta.tokoGroups.length})</button>
+      <button type="button" class="btn sec ${!isT ? 'on' : ''}" id="knTabBrg">Barang (${peta.barangGroups.length})</button>
+    </div>
+    <div id="knMsg"></div>
+    ${groupHTML}${manualHTML}${pisahHTML}
+  </div>`;
+  $('modal').classList.add('on');
+
+  const refreshAll = async msg => {
+    await isiDatalist(); rekap(); bandingkan();
+    if ($('riwayat').classList.contains('on')) riwayat();
+    await bukaKelolaNama(knTab);
+    if (msg && $('knMsg')) $('knMsg').innerHTML = `<div class="msg ok">${esc(msg)}</div>`;
+  };
+  $('knTabToko').onclick = () => bukaKelolaNama('toko');
+  $('knTabBrg').onclick = () => bukaKelolaNama('barang');
+  $('mBody').querySelectorAll('.kn-pick').forEach(b => {
+    b.onclick = () => { const inp = $('mBody').querySelector(`.kn-inp[data-idx="${b.dataset.idx}"]`); if (inp) inp.value = b.dataset.val; };
+  });
+  $('mBody').querySelectorAll('.kn-rule').forEach(b => {
+    b.onclick = async () => {
+      const g = groups[+b.dataset.idx]; const val = $('mBody').querySelector(`.kn-inp[data-idx="${b.dataset.idx}"]`).value.trim();
+      if (!val) return alert('Isi nama tujuan.');
+      const am = isT ? SET.aliasToko : SET.aliasBarang;
+      g.variants.forEach(v => { am[v.norm] = val; });
+      await saveSet();
+      await refreshAll(`Aturan disimpan: digabung sebagai "${val}".`);
+    };
+  });
+  $('mBody').querySelectorAll('.kn-perm').forEach(b => {
+    b.onclick = async () => {
+      const g = groups[+b.dataset.idx]; const val = $('mBody').querySelector(`.kn-inp[data-idx="${b.dataset.idx}"]`).value.trim();
+      if (!val) return alert('Isi nama tujuan.');
+      const nset = new Set(g.variants.map(v => v.norm));
+      const cnt = await terapkanNamaPermanen(knTab, nset, val);
+      await refreshAll(`Berhasil disamakan ke "${val}" (${cnt} catatan diperbarui).`);
+    };
+  });
+  $('mBody').querySelectorAll('.kn-split').forEach(b => {
+    b.onclick = async () => {
+      const g = groups[+b.dataset.idx];
+      const am = isT ? SET.aliasToko : SET.aliasBarang;
+      const pa = isT ? SET.pisahToko : SET.pisahBarang;
+      const ex = new Set(pa.map(p => pairKey(p[0], p[1])));
+      for (let i = 0; i < g.variants.length; i++) {
+        delete am[g.variants[i].norm];
+        for (let j = i + 1; j < g.variants.length; j++) {
+          const pk = pairKey(g.variants[i].norm, g.variants[j].norm);
+          if (!ex.has(pk)) { pa.push([g.variants[i].norm, g.variants[j].norm]); ex.add(pk); }
+        }
+      }
+      await saveSet();
+      await refreshAll('Nama dipisahkan dan tidak akan digabung otomatis.');
+    };
+  });
+  $('mBody').querySelectorAll('.kn-unsplit').forEach(b => {
+    b.onclick = async () => {
+      pisahArr.splice(+b.dataset.pi, 1);
+      await saveSet();
+      await refreshAll('Pemisahan dibatalkan.');
+    };
+  });
+  if ($('knManRule')) {
+    const pilihMan = () => Array.from($('mBody').querySelectorAll('.kn-chk:checked'));
+    $('mBody').querySelectorAll('.kn-chk').forEach(c => {
+      c.onchange = () => { if (!$('knManVal').value.trim() && c.checked) $('knManVal').value = c.value; };
+    });
+    $('knManRule').onclick = async () => {
+      const ch = pilihMan(), val = $('knManVal').value.trim();
+      if (ch.length < 2) return alert('Pilih minimal 2 nama untuk digabung.');
+      if (!val) return alert('Isi nama tujuan.');
+      const am = isT ? SET.aliasToko : SET.aliasBarang;
+      ch.forEach(c => { am[c.dataset.norm] = val; });
+      await saveSet();
+      await refreshAll(`Aturan manual disimpan: digabung sebagai "${val}".`);
+    };
+    $('knManPerm').onclick = async () => {
+      const ch = pilihMan(), val = $('knManVal').value.trim();
+      if (ch.length < 2) return alert('Pilih minimal 2 nama untuk digabung.');
+      if (!val) return alert('Isi nama tujuan.');
+      const cnt = await terapkanNamaPermanen(knTab, new Set(ch.map(c => c.dataset.norm)), val);
+      await refreshAll(`Berhasil disamakan ke "${val}" (${cnt} catatan diperbarui).`);
+    };
+  }
+}
+$('btnKelolaNama').onclick = () => bukaKelolaNama(bdMode === 'toko' ? 'toko' : 'barang');
+$('btnSetNama').onclick = () => bukaKelolaNama('toko');
 
 /* ---------- Catatan perubahan (audit), sampah, perbandingan harga ---------- */
 const AKSI = { tambah: 'Tambah', ubah: 'Ubah', hapus: 'Hapus', pulihkan: 'Pulihkan', permanen: 'Hapus permanen' };
@@ -847,22 +1210,37 @@ async function bandingkan() {
   const q = ($('bdCari').value || '').trim().toLowerCase();
   const [items, notas] = await Promise.all([DB.all('item'), DB.all('nota')]);
   const nm = {}; notas.forEach(n => { nm[n.id] = n; });
-  const tokoDari = i => String((nm[i.notaId] || {}).toko || '').trim() || '(tanpa toko)';
+  const peta = bangunPetaNama(notas, items);
+  const totalGrup = peta.tokoGroups.length + peta.barangGroups.length;
+  const badge = $('bdAliasBadge');
+  if (totalGrup > 0) { badge.style.display = 'inline-block'; badge.textContent = totalGrup; } else badge.style.display = 'none';
+  const curGrup = bdMode === 'barang' ? peta.barangGroups : peta.tokoGroups;
+  $('bdAliasInfo').innerHTML = curGrup.length
+    ? `<div class="msg info" style="margin-top:0"><b>${curGrup.length} grup ${bdMode === 'barang' ? 'barang' : 'toko'} mirip</b> otomatis digabung (misal: ${esc(curGrup[0].variants.map(v => v.rep).slice(0, 2).join(' = '))}). <button type="button" class="ln" id="bdAturNama" style="padding:0 4px">Atur / permanenkan</button></div>`
+    : '';
+  if ($('bdAturNama')) $('bdAturNama').onclick = () => bukaKelolaNama(bdMode === 'toko' ? 'toko' : 'barang');
+
+  const tokoAsliDari = i => String((nm[i.notaId] || {}).toko || '').trim() || '(tanpa toko)';
+  const tokoDari = i => peta.toko(tokoAsliDari(i));
   let h = '';
   if (bdMode === 'barang') {
-    $('bdInfo').textContent = 'Harga dibandingkan per barang dengan satuan yang sama. Gunakan nama barang yang konsisten (pilih dari saran saat mengetik) agar pembelian tergabung. Urutan toko: harga terakhir termurah di atas.';
+    $('bdInfo').textContent = 'Harga dibandingkan per barang dengan satuan yang sama. Barang & toko yang mirip namanya otomatis disatukan. Urutan toko: harga terakhir termurah di atas.';
     const g = {};
     items.forEach(i => {
-      const key = String(i.nama).trim().toLowerCase().replace(/\s+/g, ' ') + '|' + String(i.satuan || '').trim().toLowerCase();
+      const namaAsli = String(i.nama).trim();
+      const namaResmi = peta.barang(namaAsli);
+      const satNorm = normSat(i.satuan);
+      const key = normNama(namaResmi) + '|' + satNorm;
       const t = tokoDari(i);
-      const G = g[key] = g[key] || { nama: String(i.nama).trim(), satuan: i.satuan || '', toko: {}, total: 0 };
+      const G = g[key] = g[key] || { nama: namaResmi, satuan: satNorm || String(i.satuan || '').trim(), toko: {}, total: 0, varian: new Set() };
+      G.varian.add(namaAsli);
       const T = G.toko[t] = G.toko[t] || { n: 0, qty: 0, total: 0, min: Infinity, max: 0, last: null };
       const sub = i.jumlah * i.harga;
       T.n++; T.qty += i.jumlah; T.total += sub; T.min = Math.min(T.min, i.harga); T.max = Math.max(T.max, i.harga);
       if (!T.last || String(i.tanggal) >= String(T.last.tanggal)) T.last = { tanggal: i.tanggal, harga: i.harga };
       G.total += sub;
     });
-    const list = Object.values(g).filter(G => cocok(G.nama + ' ' + Object.keys(G.toko).join(' '), q)).sort((a, b) => b.total - a.total);
+    const list = Object.values(g).filter(G => cocok(G.nama + ' ' + Array.from(G.varian).join(' ') + ' ' + Object.keys(G.toko).join(' '), q)).sort((a, b) => b.total - a.total);
     h = list.length ? list.map(G => {
       const rows = Object.keys(G.toko).map(k => ({ k, T: G.toko[k] })).sort((a, b) => a.T.last.harga - b.T.last.harga);
       const murah = rows[0], mahal = rows[rows.length - 1];
@@ -870,7 +1248,8 @@ async function bandingkan() {
       const ring = rows.length > 1
         ? `${rows.length} toko · termurah ${rp(murah.T.last.harga)} (${esc(murah.k)}) · selisih ${selisih}%`
         : `1 toko · ${rp(murah.T.last.harga)} (${esc(murah.k)})`;
-      return `<details class="card"${list.length <= 3 ? ' open' : ''}><summary><div class="row" style="justify-content:space-between"><b>${esc(G.nama)}${G.satuan ? ' <span class="muted">/ ' + esc(G.satuan) + '</span>' : ''}</b><span class="muted">${ring}</span></div></summary>
+      const varNote = G.varian.size > 1 ? `<div class="muted" style="margin-top:4px">Gabungan variasi: ${esc(Array.from(G.varian).join(', '))}</div>` : '';
+      return `<details class="card"${list.length <= 3 ? ' open' : ''}><summary><div class="row" style="justify-content:space-between"><b>${esc(G.nama)}${G.satuan ? ' <span class="muted">/ ' + esc(G.satuan) + '</span>' : ''}</b><span class="muted">${ring}</span></div></summary>${varNote}
         <div class="scroll" style="margin-top:8px"><table><tr><th>Toko</th><th class="r">Dibeli</th><th class="r">Harga terakhir</th><th class="r">Terendah</th><th class="r">Tertinggi</th><th class="r">Rata-rata</th><th class="r">Total belanja</th><th class="r">vs termurah</th></tr>` +
         rows.map((r, idx) => {
           const T = r.T, pct = murah.T.last.harga > 0 ? Math.round((T.last.harga / murah.T.last.harga - 1) * 100) : 0;
@@ -880,18 +1259,23 @@ async function bandingkan() {
         }).join('') + '</table></div></details>';
     }).join('') : '<div class="card muted">Belum ada data pembelian yang cocok.</div>';
   } else {
-    $('bdInfo').textContent = 'Total belanja material per toko.';
+    $('bdInfo').textContent = 'Total belanja material per toko (toko yang mirip namanya otomatis digabung).';
     const t = {};
     items.forEach(i => {
-      const k = tokoDari(i); const T = t[k] = t[k] || { nota: new Set(), jenis: new Set(), total: 0, last: '' };
-      T.nota.add(i.notaId); T.jenis.add(String(i.nama).trim().toLowerCase()); T.total += i.jumlah * i.harga;
+      const raw = tokoAsliDari(i), k = peta.toko(raw);
+      const T = t[k] = t[k] || { nota: new Set(), jenis: new Set(), total: 0, last: '', varian: new Set() };
+      T.varian.add(raw);
+      T.nota.add(i.notaId); T.jenis.add(normNama(peta.barang(i.nama))); T.total += i.jumlah * i.harga;
       if (String(i.tanggal) > T.last) T.last = String(i.tanggal);
     });
     const tot = Object.keys(t).reduce((a, k) => a + t[k].total, 0);
-    const ks = Object.keys(t).filter(k => cocok(k, q)).sort((a, b) => t[b].total - t[a].total);
+    const ks = Object.keys(t).filter(k => cocok(k + ' ' + Array.from(t[k].varian).join(' '), q)).sort((a, b) => t[b].total - t[a].total);
     h = '<div class="card scroll"><table><tr><th>Toko</th><th class="r">Jumlah nota</th><th class="r">Jenis barang</th><th class="r">Total belanja</th><th class="r">%</th><th>Terakhir beli</th></tr>' +
-      (ks.map(k => `<tr><td>${esc(k)}</td><td class="r">${t[k].nota.size}</td><td class="r">${t[k].jenis.size}</td><td class="r"><b>${rp(t[k].total)}</b></td>
-        <td class="r">${tot ? Math.round(t[k].total / tot * 100) : 0}%</td><td>${esc(fmtTgl(t[k].last))}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Belum ada data.</td></tr>') + '</table></div>';
+      (ks.map(k => {
+        const varSub = t[k].varian.size > 1 ? `<div class="muted">Gabungan: ${esc(Array.from(t[k].varian).join(', '))}</div>` : '';
+        return `<tr><td>${esc(k)}${varSub}</td><td class="r">${t[k].nota.size}</td><td class="r">${t[k].jenis.size}</td><td class="r"><b>${rp(t[k].total)}</b></td>
+        <td class="r">${tot ? Math.round(t[k].total / tot * 100) : 0}%</td><td>${esc(fmtTgl(t[k].last))}</td></tr>`;
+      }).join('') || '<tr><td colspan="6" class="muted">Belum ada data.</td></tr>') + '</table></div>';
   }
   $('bdBox').innerHTML = h;
 }
@@ -1233,7 +1617,13 @@ function PdfDoc() {
     let o = '';
     for (const ch of String(s == null ? '' : s)) {
       const c = ch.codePointAt(0);
-      o += (c >= 32 && c < 127) || (c >= 160 && c <= 255) ? ch : (c === 0x2013 || c === 0x2014 ? '-' : c === 0x2019 ? "'" : '?');
+      if ((c >= 32 && c < 127) || (c >= 160 && c <= 255)) o += ch;
+      else if (c === 0x2013 || c === 0x2014) o += '-';
+      else if (c === 0x2019 || c === 0x2018) o += "'";
+      else if (c === 0x201c || c === 0x201d) o += '"';
+      else if (c === 0x2026) o += '...';
+      else if (c === 0x2192) o += '->';
+      else o += '?';
     }
     return o;
   };
@@ -1246,11 +1636,25 @@ function PdfDoc() {
     return s + '...';
   };
   const d = {
+    W, H, M,
+    getY() { return y; },
+    setY(ny) { y = ny; },
+    tw, fit,
     newPage() { ops = []; pages.push(ops); y = M; },
     ensure(h) { if (y + h > H - M - 14) { d.newPage(); return true; } return false; },
     text(s, x, yy, sz, b, col) { ops.push(`BT /F${b ? 2 : 1} ${sz} Tf ${(col || [0, 0, 0]).join(' ')} rg ${f(x)} ${f(H - yy)} Td (${pe(s)}) Tj ET`); },
-    rect(x, yy, w, h, col) { ops.push(`${col.join(' ')} rg ${f(x)} ${f(H - yy - h)} ${f(w)} ${f(h)} re f`); },
+    textR(s, xr, yy, sz, b, col) { const t = clean(s); d.text(t, xr - tw(t, sz, b), yy, sz, b, col); },
+    textC(s, xc, yy, sz, b, col) { const t = clean(s); d.text(t, xc - tw(t, sz, b) / 2, yy, sz, b, col); },
+    rect(x, yy, w, h, col) { if (w <= 0 || h <= 0) return; ops.push(`${col.join(' ')} rg ${f(x)} ${f(H - yy - h)} ${f(w)} ${f(h)} re f`); },
+    rectStroke(x, yy, w, h, fillCol, strokeCol, wd) {
+      if (w <= 0 || h <= 0) return;
+      if (fillCol) d.rect(x, yy, w, h, fillCol);
+      if (strokeCol) ops.push(`${wd || 0.75} w ${strokeCol.join(' ')} RG ${f(x)} ${f(H - yy - h)} ${f(w)} ${f(h)} re S`);
+    },
     line(x1, y1, x2, y2, col, wd) { ops.push(`${wd} w ${col.join(' ')} RG ${f(x1)} ${f(H - y1)} m ${f(x2)} ${f(H - y2)} l S`); },
+    dashedLine(x1, y1, x2, y2, col, wd, dash) {
+      ops.push(`q ${wd || 0.75} w [${(dash || [3, 3]).join(' ')}] 0 d ${col.join(' ')} RG ${f(x1)} ${f(H - y1)} m ${f(x2)} ${f(H - y2)} l S Q`);
+    },
     title(s) { d.text(s, M, y + 16, 16, true); y += 26; },
     sub(s) { d.text(s, M, y + 10, 9, false, [0.4, 0.4, 0.4]); y += 22; },
     heading(s) { if (d.ensure(60)) { /* halaman baru */ } y += 8; d.text(s, M, y + 12, 12, true); y += 22; },
@@ -1308,19 +1712,52 @@ function PdfDoc() {
   return d;
 }
 
-async function rekapPDF(rinci) {
-  const R = await dataRekap(), notas = {};
-  (await DB.all('nota')).forEach(n => { notas[n.id] = n; });
+function niceMaxPDF(v) {
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p;
+  const s = m <= 1 ? 1 : m <= 1.5 ? 1.5 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 3 ? 3 : m <= 4 ? 4 : m <= 5 ? 5 : m <= 6 ? 6 : m <= 8 ? 8 : 10;
+  return s * p;
+}
+
+async function rekapPDF(rinci, denganDiagram = true) {
+  const R = await dataRekap(), notasList = await DB.all('nota'), notas = {};
+  notasList.forEach(x => { notas[x.id] = x; });
+  const peta = bangunPetaNama(notasList, R.items);
   const n = x => Math.round(Number(x) || 0).toLocaleString('id-ID');
   const q = x => String(Math.round((Number(x) || 0) * 100) / 100).replace('.', ',');
   const tgl = t => /^\d{4}-\d{2}-\d{2}$/.test(t) ? t.slice(8) + '-' + t.slice(5, 7) + '-' + t.slice(0, 4) : (t || '-');
   const bulan = k => /^\d{4}-\d{2}$/.test(k) ? new Date(+k.slice(0, 4), +k.slice(5) - 1, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }) : '-';
-  const cM = [0.91, 0.44, 0.04], cU = [0.06, 0.62, 0.54];
-  const doc = PdfDoc(); doc.newPage();
+  const BL = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const blnPendek = k => /^\d{4}-\d{2}$/.test(k) ? BL[+k.slice(5) - 1] + ' ' + k.slice(2, 4) : k;
+  const cM = [0.91, 0.44, 0.04], cU = [0.06, 0.62, 0.54], cPg = [0.10, 0.45, 0.91], cBad = [0.77, 0.13, 0.12], cGray = [0.58, 0.61, 0.65];
+  const doc = PdfDoc(), M = doc.M, CW = 515;
+  doc.newPage();
   doc.title('Rekap Biaya Pembangunan Rumah Kontrakan');
   doc.sub('Dicetak ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + '  |  Semua angka dalam Rupiah');
   doc.kv([['Total material', rp(R.tm), cM], ['Total upah', rp(R.tu), cU], ['Total pengeluaran', rp(R.tot)],
     ['Total anggaran', R.ta ? rp(R.ta) : '-'], ['Sisa anggaran', R.ta ? rp(R.ta - R.tot) : '-']]);
+
+  const PR = await hitungProgres();
+  if (denganDiagram && R.tot > 0) {
+    doc.ensure(62);
+    let yy = doc.getY();
+    doc.rectStroke(M, yy, CW, 52, [0.97, 0.98, 1.0], [0.85, 0.88, 0.94], 0.7);
+    const pm = Math.round(R.tm / R.tot * 100), pu = 100 - pm;
+    doc.text('Komposisi Pengeluaran', M + 10, yy + 13, 9, true, [0.15, 0.16, 0.18]);
+    doc.textR(`Material ${pm}% (${jt(R.tm)})  |  Upah ${pu}% (${jt(R.tu)})`, M + CW - 10, yy + 13, 8.5, false, [0.25, 0.27, 0.30]);
+    const bw = CW - 20, wm = bw * (R.tm / R.tot), wu = bw - wm;
+    doc.rect(M + 10, yy + 19, wm, 12, cM);
+    doc.rect(M + 10 + wm, yy + 19, wu, 12, cU);
+    if (R.ta > 0) {
+      const sp = Math.round(R.tot / R.ta * 100), sisa = R.ta - R.tot;
+      doc.text(`Serapan anggaran: ${sp}% (${sisa >= 0 ? 'Sisa ' + jt(sisa) : 'Melebihi ' + jt(-sisa)})`, M + 10, yy + 44, 8, sisa < 0, sisa < 0 ? cBad : [0.35, 0.37, 0.40]);
+    } else {
+      doc.text('Anggaran belum diisi (isi di tab Rekap untuk memantau batas biaya)', M + 10, yy + 44, 8, false, [0.45, 0.47, 0.50]);
+    }
+    if (PR.total != null) doc.textR(`Progres bangunan: ${Math.round(PR.total)}%`, M + CW - 10, yy + 44, 8.5, true, cPg);
+    doc.setY(yy + 60);
+  }
+
   doc.heading('Rekap per kategori');
   const rows = Object.keys(R.per).map(k => {
     const a = Number(SET.anggaran[k]) || 0, t = R.per[k].m + R.per[k].u;
@@ -1329,36 +1766,147 @@ async function rekapPDF(rinci) {
   rows.push({ b: true, c: ['TOTAL', R.ta ? n(R.ta) : '-', n(R.tm), n(R.tu), n(R.tot), R.ta ? n(R.ta - R.tot) : '-', R.ta ? Math.round(R.tot / R.ta * 100) + '%' : '-'] });
   doc.table([{ h: 'Kategori', w: 135 }, { h: 'Anggaran', w: 62, r: 1 }, { h: 'Material', w: 68, r: 1, col: cM }, { h: 'Upah', w: 62, r: 1, col: cU },
     { h: 'Terpakai', w: 68, r: 1 }, { h: 'Sisa', w: 70, r: 1 }, { h: '%', w: 50, r: 1 }], rows);
-  doc.heading('Rekap per bulan');
+
+  doc.heading('Pengeluaran per bulan');
+  const bsAll = Object.keys(R.bln).filter(k => /^\d{4}-\d{2}$/.test(k)).sort();
+  if (denganDiagram && bsAll.length) {
+    const ks = bsAll.slice(-12);
+    const tots = ks.map(k => R.bln[k].m + R.bln[k].u);
+    const mx = niceMaxPDF(Math.max.apply(null, tots.concat([1])));
+    const avg = tots.reduce((a, b) => a + b, 0) / ks.length;
+    let maxI = 0; tots.forEach((v, idx) => { if (v > tots[maxI]) maxI = idx; });
+    doc.ensure(212);
+    let yy = doc.getY();
+    doc.rectStroke(M, yy, CW, 19, [0.96, 0.97, 0.99], [0.86, 0.89, 0.94], 0.6);
+    doc.text(`Periode: ${ks.length} bulan${bsAll.length > 12 ? ' terakhir (dari ' + bsAll.length + ')' : ''}   |   Rata-rata: ${jt(avg)}/bln   |   Tertinggi: ${blnPendek(ks[maxI])} (${jt(tots[maxI])})`, M + 8, yy + 12.5, 8, false, [0.22, 0.24, 0.27]);
+    yy += 24;
+    doc.rect(M, yy + 1, 9, 9, cM); doc.text('Material', M + 13, yy + 9, 8, false, [0.25, 0.27, 0.30]);
+    doc.rect(M + 62, yy + 1, 9, 9, cU); doc.text('Upah Tukang', M + 75, yy + 9, 8, false, [0.25, 0.27, 0.30]);
+    doc.dashedLine(M + 145, yy + 5.5, M + 162, yy + 5.5, [0.22, 0.24, 0.27], 1.1, [3, 2]);
+    doc.text('Rata-rata/bln', M + 166, yy + 9, 8, false, [0.25, 0.27, 0.30]);
+    yy += 18;
+    const xL = M + 48, pW = CW - 54, cH = 115, yb = yy + cH;
+    [0, 0.25, 0.5, 0.75, 1].forEach(t => {
+      const gy = yb - t * cH;
+      if (t === 0) doc.line(xL, gy, M + CW, gy, [0.68, 0.71, 0.76], 0.8);
+      else doc.dashedLine(xL, gy, M + CW, gy, [0.86, 0.88, 0.91], 0.5, [2, 2]);
+      doc.textR(t === 0 ? '0' : jt(mx * t), xL - 5, gy + 3, 7.5, false, [0.42, 0.44, 0.48]);
+    });
+    const slot = pW / ks.length, bw = Math.min(34, slot * 0.58);
+    ks.forEach((k, i) => {
+      const m = R.bln[k].m, u = R.bln[k].u, cx = xL + i * slot + slot / 2, bx = cx - bw / 2;
+      const hm = m / mx * cH, hu = u / mx * cH;
+      doc.rect(bx, yb - hm, bw, hm, cM);
+      doc.rect(bx, yb - hm - hu, bw, hu, cU);
+      doc.textC(jt(m + u), cx, yb - hm - hu - 4, 7.5, true, [0.15, 0.16, 0.18]);
+      doc.textC(BL[+k.slice(5) - 1], cx, yb + 11, 8, false, [0.25, 0.27, 0.30]);
+      doc.textC(k.slice(2, 4), cx, yb + 20, 7, false, [0.55, 0.57, 0.60]);
+    });
+    const yAvg = yb - (avg / mx) * cH;
+    doc.dashedLine(xL, yAvg, M + CW, yAvg, [0.20, 0.22, 0.25], 1.1, [4, 3]);
+    doc.textR('Rata2 ' + jt(avg), M + CW - 2, yAvg > yy + 12 ? yAvg - 3 : yAvg + 9, 7, true, [0.20, 0.22, 0.25]);
+    doc.setY(yb + 28);
+  }
   const bs = Object.keys(R.bln).sort();
   doc.table([{ h: 'Bulan', w: 150 }, { h: 'Material', w: 120, r: 1, col: cM }, { h: 'Upah', w: 120, r: 1, col: cU }, { h: 'Total', w: 125, r: 1 }],
     bs.length ? bs.map(k => [bulan(k), n(R.bln[k].m), n(R.bln[k].u), n(R.bln[k].m + R.bln[k].u)]) : [['Belum ada data', '', '', '']]);
-  const PR = await hitungProgres();
+
   doc.heading('Progres bangunan' + (PR.total == null ? '' : ' - ' + Math.round(PR.total) + '%'));
   const prk = Object.keys(PR.last);
   Object.keys(R.per).forEach(k => { if ((Number(SET.anggaran[k]) || 0) > 0 && prk.indexOf(k) < 0) prk.push(k); });
+  if (denganDiagram && prk.length) {
+    doc.ensure(96);
+    let yy = doc.getY();
+    doc.rectStroke(M, yy, CW, 46, [0.94, 0.96, 1.0], [0.76, 0.84, 0.96], 0.8);
+    const pgAll = PR.total == null ? 0 : Math.round(PR.total);
+    doc.text('Progres Keseluruhan: ' + (PR.total == null ? '-' : pgAll + '%'), M + 10, yy + 14, 9.5, true, cPg);
+    doc.rect(M + 10, yy + 19, 225, 9, [0.85, 0.88, 0.93]);
+    doc.rect(M + 10, yy + 19, 225 * Math.min(pgAll, 100) / 100, 9, cPg);
+    doc.text(`${Object.keys(PR.last).length} dari ${prk.length} tahap memiliki catatan progres`, M + 10, yy + 40, 7.5, false, [0.35, 0.38, 0.42]);
+    const bpAll = R.ta > 0 ? Math.round(R.tot / R.ta * 100) : null;
+    doc.text(bpAll == null ? 'Serapan Anggaran: Belum diisi' : `Serapan Anggaran: ${bpAll}%`, M + 265, yy + 14, 9.5, true, bpAll > 100 ? cBad : [0.22, 0.24, 0.27]);
+    if (bpAll != null) {
+      doc.rect(M + 265, yy + 19, 225, 9, [0.85, 0.88, 0.93]);
+      doc.rect(M + 265, yy + 19, 225 * Math.min(bpAll, 100) / 100, 9, bpAll > 100 ? cBad : cGray);
+      doc.text(`${jt(R.tot)} / ${jt(R.ta)} (${R.tot <= R.ta ? 'sisa ' + jt(R.ta - R.tot) : 'lebih ' + jt(R.tot - R.ta)})`, M + 265, yy + 40, 7.5, false, bpAll > 100 ? cBad : [0.35, 0.38, 0.42]);
+    } else {
+      doc.text(`Total terpakai: ${rp(R.tot)}`, M + 265, yy + 32, 8, false, [0.35, 0.38, 0.42]);
+    }
+    yy += 54;
+    const barX = M + 135, barW = 235;
+    const drawPgHead = () => {
+      let hy = doc.getY();
+      doc.rect(M, hy + 1, 9, 9, cPg); doc.text('Progres Fisik (%)', M + 13, hy + 9, 8, false, [0.25, 0.27, 0.30]);
+      doc.rect(M + 105, hy + 1, 9, 9, cGray); doc.text('Biaya Terpakai (% Anggaran)', M + 118, hy + 9, 8, false, [0.25, 0.27, 0.30]);
+      doc.rect(M + 255, hy + 1, 9, 9, cBad); doc.text('Melebihi Anggaran (>100%)', M + 268, hy + 9, 8, false, [0.25, 0.27, 0.30]);
+      hy += 16;
+      [0, 0.25, 0.5, 0.75, 1].forEach(t => {
+        doc.textC(Math.round(t * 100) + '%', barX + barW * t, hy + 7, 7, false, [0.45, 0.47, 0.50]);
+      });
+      doc.setY(hy + 11);
+    };
+    doc.setY(yy);
+    drawPgHead();
+    const rh = 31;
+    prk.forEach(k => {
+      if (doc.ensure(rh)) drawPgHead();
+      const ry = doc.getY();
+      const pr = PR.last[k], pg = pr ? Number(pr.persen) || 0 : 0;
+      const a = Number(SET.anggaran[k]) || 0, per = R.per[k] || { m: 0, u: 0 }, t = per.m + per.u, bp = a ? t / a * 100 : null;
+      [0.25, 0.5, 0.75, 1].forEach(pt => {
+        doc.dashedLine(barX + barW * pt, ry + 2, barX + barW * pt, ry + 26, [0.87, 0.89, 0.92], 0.5, [2, 2]);
+      });
+      doc.text(doc.fit(k, 128, 8.5, true), M + 2, ry + 11, 8.5, true, [0.15, 0.16, 0.18]);
+      doc.text(pr ? 'Upd: ' + tgl(pr.tanggal) : 'Belum ada catatan', M + 2, ry + 22, 7, false, [0.48, 0.50, 0.54]);
+      doc.rect(barX, ry + 4, barW, 9, [0.92, 0.93, 0.95]);
+      doc.rect(barX, ry + 4, barW * Math.min(pg, 100) / 100, 9, cPg);
+      if (bp !== null) {
+        doc.rect(barX, ry + 16, barW, 7, [0.92, 0.93, 0.95]);
+        doc.rect(barX, ry + 16, barW * Math.min(bp, 100) / 100, 7, bp > 100 ? cBad : cGray);
+      } else {
+        doc.text('Anggaran belum diisi', barX, ry + 22, 7, false, [0.58, 0.60, 0.63]);
+      }
+      const ix = barX + barW + 10;
+      doc.text(`Progres: ${Math.round(pg)}%`, ix, ry + 11, 8, true, cPg);
+      if (bp !== null) {
+        doc.text(`Biaya: ${Math.round(bp)}% (${jt(t)}/${jt(a)})`, ix, ry + 22, 7.5, bp > 100, bp > 100 ? cBad : [0.32, 0.34, 0.38]);
+      } else {
+        doc.text(`Biaya: ${jt(t)}`, ix, ry + 22, 7.5, false, [0.32, 0.34, 0.38]);
+      }
+      doc.line(M, ry + rh - 1, M + CW, ry + rh - 1, [0.90, 0.91, 0.93], 0.4);
+      doc.setY(ry + rh);
+    });
+    doc.setY(doc.getY() + 6);
+  }
   doc.table([{ h: 'Tahap', w: 140 }, { h: 'Progres', w: 60, r: 1 }, { h: 'Update terakhir', w: 85 }, { h: 'Biaya / anggaran', w: 90, r: 1 }, { h: 'Keterangan terakhir', w: 140 }],
     prk.length ? prk.map(k => {
       const pr = PR.last[k], a = Number(SET.anggaran[k]) || 0, t = R.per[k] ? R.per[k].m + R.per[k].u : 0;
       return [k, pr ? Math.round(pr.persen) + '%' : '0%', pr ? tgl(pr.tanggal) : '-', a ? Math.round(t / a * 100) + '%' : '-', pr ? (pr.judul || '') : ''];
     }) : [['Belum ada catatan progres', '', '', '', '']]);
+
   doc.heading('Pembelian per toko');
   const pt = {};
   R.items.forEach(i => {
-    const tk = (notas[i.notaId] || {}).toko || '(tanpa toko)';
+    const tk = peta.toko((notas[i.notaId] || {}).toko || '');
     const T = pt[tk] = pt[tk] || { nota: new Set(), jenis: new Set(), total: 0 };
-    T.nota.add(i.notaId); T.jenis.add(String(i.nama).toLowerCase()); T.total += i.jumlah * i.harga;
+    T.nota.add(i.notaId); T.jenis.add(normNama(peta.barang(i.nama))); T.total += i.jumlah * i.harga;
   });
   const ptk = Object.keys(pt).sort((a, b) => pt[b].total - pt[a].total);
   doc.table([{ h: 'Toko', w: 200 }, { h: 'Jumlah nota', w: 80, r: 1 }, { h: 'Jenis barang', w: 80, r: 1 }, { h: 'Total belanja', w: 155, r: 1 }],
     ptk.length ? ptk.map(k => [k, String(pt[k].nota.size), String(pt[k].jenis.size), n(pt[k].total)]) : [['Belum ada data', '', '', '']]);
+  if (peta.tokoGroups.length || peta.barangGroups.length) {
+    doc.ensure(18);
+    const py = doc.getY();
+    doc.text(`Catatan: ${peta.tokoGroups.length} grup toko & ${peta.barangGroups.length} grup barang yang mirip disatukan ke satu nama identik.`, M, py + 8, 8, false, [0.42, 0.44, 0.48]);
+    doc.setY(py + 14);
+  }
   if (rinci) {
     const asc = (a, b) => String(a.tanggal).localeCompare(String(b.tanggal));
     doc.heading('Rincian material');
     const im = R.items.slice().sort(asc);
     doc.table([{ h: 'Tanggal', w: 58 }, { h: 'Toko', w: 66 }, { h: 'Barang', w: 113 }, { h: 'Jumlah', w: 50, r: 1 }, { h: 'Harga', w: 60, r: 1 },
       { h: 'Subtotal', w: 65, r: 1 }, { h: 'Kategori', w: 105 }],
-    im.length ? im.map(i => [tgl(i.tanggal), (notas[i.notaId] || {}).toko || '', i.nama, q(i.jumlah) + ' ' + (i.satuan || ''), n(i.harga), n(i.jumlah * i.harga), i.kategori])
+    im.length ? im.map(i => [tgl(i.tanggal), peta.toko((notas[i.notaId] || {}).toko || ''), peta.barang(i.nama), q(i.jumlah) + ' ' + (i.satuan || ''), n(i.harga), n(i.jumlah * i.harga), i.kategori])
       : [['Belum ada data', '', '', '', '', '', '']]);
     doc.heading('Rincian upah tukang');
     const iu = R.upah.slice().sort(asc);
@@ -1372,7 +1920,7 @@ $('btnPdf').onclick = async () => {
   $('btnPdf').disabled = true; $('pdfMsg').textContent = 'Menyusun PDF…';
   try {
     await simpanAng();
-    const blob = await rekapPDF($('pdfRinci').checked);
+    const blob = await rekapPDF($('pdfRinci').checked, $('pdfDiagram').checked);
     $('pdfMsg').textContent = '';
     dialogFile(blob, 'rekap-kontrakan-' + hariIni() + '.pdf', 'Rekap PDF siap');
   } catch (e) { $('pdfMsg').innerHTML = `<span style="color:var(--bad)">${esc(e.message)}</span>`; }
