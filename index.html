@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>Biaya Kontrakan</title>
+<title>Biaya Pembangunan Kontrakan</title>
 <style>
   :root {
     --b:#2563eb; --b-dk:#1e40af; --b-bg:#eff6ff;
@@ -47,6 +47,9 @@
     box-shadow:0 8px 32px -8px rgba(0,0,0,.25), 0 4px 12px rgba(0,0,0,.12);
   }
   header .brand { display:flex; align-items:center; gap:10px; }
+  header .judul { line-height:1.25; }
+  header .judul small { display:block; font-size:11.5px; font-weight:500; opacity:.75; letter-spacing:0; }
+  header .ver { white-space:nowrap; }
   header .ic { width:26px; height:26px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.2)); }
   header .ver {
     font-weight:600; font-size:11px; letter-spacing:.03em;
@@ -346,6 +349,28 @@
   #toast { position:fixed; left:50%; bottom:calc(88px + env(safe-area-inset-bottom)); z-index:40; background:#0f172a; color:#fff; padding:10px 18px; border-radius:999px; font-weight:600; white-space:nowrap; pointer-events:none; opacity:0; transform:translate(-50%,20px) scale(.9); transition:.25s cubic-bezier(.3,1.4,.5,1); }
   #toast.on { opacity:1; transform:translate(-50%,0) scale(1); }
 
+  /* Kamera, cuaca, efek pilih menu */
+  .btn-kamera { width:100%; font-size:17px; min-height:56px; }
+  .cuaca .kini { display:flex; align-items:center; gap:12px; margin:8px 0; }
+  .cuaca .kini .emo { font-size:44px; line-height:1; animation:melayang .9s ease-out; }
+  .cuaca .kini b { font-size:24px; display:block; }
+  .hari { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
+  .hari > div { flex:1 0 62px; text-align:center; background:var(--surf-2); border-radius:var(--r); padding:6px 4px; font-size:12px; }
+  .hari > div.basah { background:#dbeafe; }
+  .hari span { display:block; font-size:22px; }
+  @keyframes melayang { from { opacity:0; transform:translateY(-10px) scale(.6); } }
+
+  nav button .ic { pointer-events:none; }
+  nav button.on .ic { animation:loncat .5s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes loncat { 40% { transform:translateY(-9px) scale(1.35) rotate(-10deg); } }
+  .riak { position:absolute; border-radius:50%; background:rgba(37,99,235,.28); pointer-events:none; animation:riak .55s ease-out forwards; }
+  @keyframes riak { from { transform:scale(0); opacity:1; } to { transform:scale(2.6); opacity:0; } }
+  main { overflow-x:clip; }
+  section.on.dari-kanan > * { animation-name:dariKanan; }
+  section.on.dari-kiri > * { animation-name:dariKiri; }
+  @keyframes dariKanan { from { opacity:0; transform:translateX(44px); } }
+  @keyframes dariKiri { from { opacity:0; transform:translateX(-44px); } }
+
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
 </style>
 </head>
@@ -361,7 +386,7 @@
   <symbol id="i-audit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></g></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></g></symbol>
 </svg>
-<header><span class="brand"><svg class="ic"><use href="#i-helm"/></svg><span>Biaya Kontrakan</span></span><span class="ver">versi 9</span></header>
+<header><span class="brand"><svg class="ic"><use href="#i-helm"/></svg><span class="judul">Biaya Pembangunan Kontrakan<small id="periode">Tana Paser</small></span></span><span class="ver">versi 11</span></header>
 <nav id="nav">
   <button data-t="rekap" class="on"><svg class="ic"><use href="#i-chart"/></svg>Rekap</button>
   <button data-t="nota"><svg class="ic" style="color:var(--mat)"><use href="#i-receipt"/></svg>Nota</button>
@@ -383,6 +408,7 @@
     <div class="card"><div class="muted">Sisa Anggaran</div><div class="big" id="tS">-</div></div>
     <div class="card prog"><div class="muted"><svg class="ic sm" style="color:var(--b)"><use href="#i-build"/></svg>Progres Bangunan</div><div class="big" id="tP">-</div></div>
   </div>
+  <div class="card cuaca"></div>
   <div class="card"><b>Ringkasan pintar</b><div class="pintar" id="pintar"></div></div>
   <div class="grid2">
     <div class="card"><b>Komposisi biaya</b><div id="chDonut"></div></div>
@@ -414,6 +440,9 @@
   <div class="card">
     <b>1. Foto / pilih nota</b>
     <p class="muted">Ambil foto langsung dengan kamera, pilih dari Foto, atau pilih PDF. Hasil bacaan AI muncul di bawah untuk Anda periksa.</p>
+    <button class="btn btn-kamera" id="btnKamera">📷 Buka kamera</button>
+    <input type="file" id="kamera" accept="image/*" capture="environment" hidden>
+    <label style="margin-top:12px">Atau pilih dari galeri / PDF</label>
     <input type="file" id="file" accept="image/*,application/pdf">
     <div class="row" style="margin-top:10px"><button class="btn sec" id="btnManual">Isi manual tanpa foto</button></div>
     <details style="margin-top:14px">
@@ -485,6 +514,7 @@
 
 <!-- PROGRES -->
 <section id="progres">
+  <div class="card cuaca"></div>
   <div class="grid">
     <div class="card prog"><div class="muted"><svg class="ic sm" style="color:var(--b)"><use href="#i-build"/></svg>Progres bangunan</div><div class="big" id="pgTotal">-</div>
       <div class="bar" style="margin-top:6px"><i id="pgBar" style="width:0"></i></div><div class="muted" id="pgNote" style="margin-top:6px"></div></div>
@@ -499,6 +529,8 @@
       <div><label>Tahap pekerjaan</label><select id="pgKat"></select></div>
       <div><label>Progres tahap ini (%)</label><input type="number" inputmode="decimal" min="0" max="100" id="pgPct" placeholder="0 - 100"></div>
       <div><label>Judul / keterangan</label><input id="pgJudul" placeholder="mis. cor pondasi selesai"></div>
+      <div><label>Cuaca hari itu</label><select id="pgCuaca"><option value="">Otomatis (perkiraan)</option><option>Cerah</option><option>Berawan</option><option>Hujan ringan</option><option>Hujan lebat</option></select></div>
+      <div><label>Jam kerja terhambat hujan</label><input type="number" inputmode="decimal" min="0" max="24" id="pgHambat" placeholder="0"></div>
     </div>
     <label style="margin-top:10px">Foto kondisi bangunan (bisa lebih dari satu)</label>
     <input type="file" id="pgFile" accept="image/*" multiple>
@@ -582,11 +614,11 @@
 <datalist id="dlToko"></datalist><datalist id="dlBarang"></datalist>
 <!-- Copyright -->
 <div style="text-align:center; padding:16px 0 8px; color:var(--muted); font-size:13px; border-top:1px solid var(--line);">
- © 2026 Kontrakan - Tana Paser, Kalimantan Timur
+ © 2026 @yo2dwi - Tana Paser, Kalimantan Timur
 </div>
 <div id="cepat">
   <div class="menu">
-    <button data-c="nota">📷 Foto nota</button>
+    <button data-c="nota">📷 Kamera nota</button>
     <button data-c="upah">👷 Catat upah</button>
     <button data-c="progres">🏗️ Catat progres</button>
   </div>
@@ -644,11 +676,16 @@ const saveSet = () => DB.put('kv', { k: 'settings', v: SET });
 
 /* ---------- Navigasi ---------- */
 function tab(t) {
+  const urutan = [...document.querySelectorAll('#nav button')].map(b => b.dataset.t);
+  const lamaT = (document.querySelector('#nav button.on') || {}).dataset;
+  const arah = lamaT && urutan.indexOf(t) < urutan.indexOf(lamaT.t) ? 'dari-kiri' : 'dari-kanan';
+  document.querySelectorAll('section').forEach(s => { s.classList.remove('dari-kiri', 'dari-kanan'); if (s.id === t) s.classList.add(arah); });
   document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
   document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === t));
   if (t === 'rekap') rekap(); if (t === 'riwayat') riwayat(); if (t === 'set') isiSet(); if (t === 'bandingkan') bandingkan(); if (t === 'audit') audit(); if (t === 'nota') isiDatalist(); if (t === 'progres') progres();
   window.scrollTo(0, 0);
   geserPil();
+  perbaruiPeriode();
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => tab(b.dataset.t));
 document.querySelectorAll('[data-rw]').forEach(b => b.onclick = () => { rwMode = b.dataset.rw; riwayat(); });
@@ -828,7 +865,8 @@ function bukaForm(d, judul) {
   $('items').innerHTML = ''; (d.items && d.items.length ? d.items : [{}]).forEach(i => tambahBaris(i));
   $('formNota').style.display = 'block'; hitung();
 }
-$('file').onchange = async e => {
+$('btnKamera').onclick = () => $('kamera').click();
+$('file').onchange = $('kamera').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   cur = {}; $('formNota').style.display = 'none';
   $('status').innerHTML = '<div class="msg info">Memproses dan membaca nota… (±5–20 detik)</div>';
@@ -1478,6 +1516,7 @@ const fmtTgl = t => /^\d{4}-\d{2}-\d{2}$/.test(t) ? t.slice(8) + '-' + t.slice(5
 const fmtQ = x => String(Math.round((Number(x) || 0) * 100) / 100).replace('.', ',');
 const ringNotaJudul = n => (n.toko || '(tanpa toko)') + (n.noNota ? ' #' + n.noNota : '') + ' · ' + rp(n.total) + ' · ' + fmtTgl(n.tanggal);
 async function catat(aksi, jenis, ref, ringkas, sebelum, sesudah) {
+  perbaruiPeriode();
   toast({ tambah: '✓ Tersimpan', ubah: '✓ Perubahan disimpan', hapus: '🗑 Dipindahkan ke Sampah' }[aksi] || '✓ Selesai');
   try { await DB.put('log', { id: uid('l'), waktu: new Date().toISOString(), aksi, jenis, ref, ringkas, sebelum: sebelum || null, sesudah: sesudah || null }); } catch (_) { /* log bersifat tambahan */ }
 }
@@ -1808,7 +1847,7 @@ function renderPrev() {
 function resetPg() {
   PG.fotos.forEach(f => { if (f.url) URL.revokeObjectURL(f.url); });
   PG = { editId: null, fotos: [] };
-  isiKatPg(); $('pgTgl').value = hariIni(); $('pgPct').value = ''; $('pgJudul').value = ''; $('pgFile').value = '';
+  isiKatPg(); $('pgTgl').value = hariIni(); $('pgPct').value = ''; $('pgJudul').value = ''; $('pgFile').value = ''; $('pgCuaca').value = ''; $('pgHambat').value = '';
   $('judulPg').textContent = 'Catat progres'; $('btnPgBatal').style.display = 'none'; renderPrev();
 }
 $('pgPrev').onclick = e => {
@@ -1833,7 +1872,8 @@ $('btnPg').onclick = async () => {
   const persen = parseFloat($('pgPct').value);
   if (isNaN(persen) || persen < 0 || persen > 100) return alert('Isi persen progres antara 0 dan 100.');
   const id = PG.editId || uid('p'), lama = PG.editId ? await DB.get('progress', id) : null;
-  const baru = { id, tanggal: $('pgTgl').value || hariIni(), kategori: $('pgKat').value, persen, judul: $('pgJudul').value.trim(), fotos: PG.fotos.map(f => f.id), dibuat: lama ? (lama.dibuat || Date.now()) : Date.now() };
+  const baru = { id, tanggal: $('pgTgl').value || hariIni(), kategori: $('pgKat').value, persen, judul: $('pgJudul').value.trim(), fotos: PG.fotos.map(f => f.id), hambat: parseFloat($('pgHambat').value) || 0, cuacaManual: $('pgCuaca').value,
+    cuaca: $('pgCuaca').value || cuacaTanggal($('pgTgl').value || hariIni()) || (lama && !lama.cuacaManual && lama.tanggal === $('pgTgl').value ? lama.cuaca : ''), dibuat: lama ? (lama.dibuat || Date.now()) : Date.now() };
   const buang = lama ? (lama.fotos || []).filter(x => baru.fotos.indexOf(x) < 0) : [];
   $('btnPg').disabled = true;
   try {
@@ -1868,6 +1908,7 @@ async function renderTimeline(list) {
     const fotos = (p.fotos || []).map((fid, i) => recs[fid] ? `<img src="${url(fid)}" data-pg="${esc(p.id)}" data-i="${i}" alt="Foto progres">` : '').join('');
     return `<div class="tl"><div class="row" style="justify-content:space-between"><span><span class="badge pg">${esc(p.kategori)}</span> <b>${esc(p.persen)}%</b>${p.judul ? ' — ' + esc(p.judul) : ''}</span><span class="muted">${esc(fmtTgl(p.tanggal))}</span></div>
       <div class="bar" style="margin:8px 0"><i style="width:${Math.min(100, Number(p.persen) || 0)}%"></i></div>
+      ${p.cuaca || p.hambat ? `<div class="muted">${p.cuaca ? 'Cuaca: ' + esc(p.cuaca) : ''}${p.cuaca && p.hambat ? ' · ' : ''}${p.hambat ? 'terhambat ' + esc(p.hambat) + ' jam' : ''}</div>` : ''}
       ${fotos ? '<div class="gal">' + fotos + '</div>' : ''}
       <div class="row"><button class="ln" data-act="epg" data-id="${esc(p.id)}">Ubah</button><button class="x" title="Hapus" data-act="dpg" data-id="${esc(p.id)}">🗑</button></div></div>`;
   };
@@ -1898,7 +1939,7 @@ async function editPg(id) {
     const r = await DB.get('file', fid);
     if (r) PG.fotos.push({ id: fid, blob: r.blob, thumb: r.thumb, mime: r.mime, name: r.name, baru: false, url: URL.createObjectURL(r.thumb || r.blob) });
   }
-  $('pgTgl').value = p.tanggal; $('pgKat').innerHTML = optKat(p.kategori); $('pgPct').value = p.persen; $('pgJudul').value = p.judul || '';
+  $('pgTgl').value = p.tanggal; $('pgKat').innerHTML = optKat(p.kategori); $('pgPct').value = p.persen; $('pgJudul').value = p.judul || ''; $('pgCuaca').value = p.cuacaManual || ''; $('pgHambat').value = p.hambat || '';
   $('judulPg').textContent = 'Ubah progres'; $('btnPgBatal').style.display = ''; renderPrev();
   $('pgTgl').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
@@ -2002,7 +2043,7 @@ function PdfDoc() {
       const n = pages.length;
       pages.forEach((p, i) => {
         ops = p; const t = 'Halaman ' + (i + 1) + ' dari ' + n;
-        d.text('Biaya Kontrakan', M, H - 22, 8, false, [0.5, 0.5, 0.5]);
+        d.text('Biaya Pembangunan Kontrakan', M, H - 22, 8, false, [0.5, 0.5, 0.5]);
         d.text(t, W - M - tw(t, 8, false), H - 22, 8, false, [0.5, 0.5, 0.5]);
       });
       const objs = {}, kids = [];
@@ -2306,16 +2347,99 @@ $('cepatBtn').onclick = () => bukaCepat(!$('cepat').classList.contains('buka'));
 document.addEventListener('click', e => { if (!e.target.closest('#cepat')) bukaCepat(false); });
 document.querySelectorAll('#cepat [data-c]').forEach(b => b.onclick = () => {
   const t = b.dataset.c; bukaCepat(false); tab(t);
-  if (t === 'nota') $('file').click();
+  if (t === 'nota') $('kamera').click();
   if (t === 'upah') $('uNama').focus();
   if (t === 'progres') $('pgTgl').scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
+
+/* ---------- Cuaca (Open-Meteo, tanpa kunci API) ---------- */
+const LOKASI_AWAL = { lat: -1.91, lon: 116.19, nama: 'Tana Paser' };
+const simpanLokal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+const ambilLokal = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } };
+let lokasi = ambilLokal('cuacaLokasi') || LOKASI_AWAL, CU = ambilLokal('cuacaData'), cuacaSibuk = false, cuacaGalat = '';
+function jenisCuaca(kode, mm) {
+  if (kode >= 95) return ['⛈️', 'Hujan petir', 'Hujan lebat'];
+  if (kode >= 51) return (mm >= 20 || [65, 67, 82].indexOf(kode) > -1) ? ['🌧️', 'Hujan lebat', 'Hujan lebat'] : ['🌦️', 'Hujan ringan', 'Hujan ringan'];
+  if (kode >= 45) return ['🌫️', 'Berkabut', 'Berawan'];
+  if (kode >= 2) return ['☁️', 'Berawan', 'Berawan'];
+  return ['☀️', 'Cerah', 'Cerah'];
+}
+function cuacaTanggal(tgl) {
+  if (!CU) return '';
+  const i = CU.daily.time.indexOf(tgl);
+  if (i < 0 || tgl > hariIni()) return '';
+  const mm = CU.daily.precipitation_sum[i];
+  return jenisCuaca(CU.daily.weather_code[i], mm)[2] + (mm ? ' (' + Math.round(mm) + ' mm)' : '');
+}
+function tampilCuaca() {
+  const kepala = `<div class="row" style="justify-content:space-between"><b>Cuaca · ${esc(lokasi.nama)}</b><span class="row"><button class="btn sec" data-cu="sini">📍 Lokasi saya</button><button class="btn sec" data-cu="segar">↻ Perbarui</button></span></div>`;
+  let isi;
+  if (!CU) isi = `<p class="muted">${esc(cuacaGalat || 'Mengambil data cuaca…')}</p>`;
+  else {
+    const c = CU.current, d = CU.daily, now = jenisCuaca(c.weather_code, c.precipitation), h = d.time.indexOf(hariIni());
+    const depan = h < 0 ? [] : d.time.slice(h, h + 7);
+    const lalu = h < 0 ? [] : d.precipitation_sum.slice(Math.max(0, h - 14), h);
+    const basah = lalu.filter(mm => mm >= 5).length;
+    const rawan = j => d.precipitation_probability_max[j] >= 60 && d.precipitation_sum[j] >= 5;
+    const saran = h >= 0 && (rawan(h) || rawan(h + 1)) ? '<div class="msg warn">Potensi hujan hari ini/besok. Pertimbangkan menunda cor, plester luar, atau cat, dan lindungi semen.</div>' : '';
+    isi = `<div class="kini"><span class="emo">${now[0]}</span><span><b>${Math.round(c.temperature_2m)}°C</b>${now[1]} · lembap ${Math.round(c.relative_humidity_2m)}% · angin ${Math.round(c.wind_speed_10m)} km/j</span></div>${saran}
+      <div class="hari">${depan.map((t, n) => { const j = h + n, w = jenisCuaca(d.weather_code[j], d.precipitation_sum[j]); return `<div class="${rawan(j) ? 'basah' : ''}" title="${w[1]}">${n ? new Date(t + 'T12:00').toLocaleDateString('id-ID', { weekday: 'short' }) : 'Hari ini'}<span>${w[0]}</span>${Math.round(d.temperature_2m_max[j])}°<br>💧${d.precipitation_probability_max[j] == null ? '-' : d.precipitation_probability_max[j] + '%'}</div>`; }).join('')}</div>
+      <p class="muted">${lalu.length ? `${basah} hari hujan (≥5 mm) dalam ${lalu.length} hari terakhir. ` : ''}Diperbarui ${new Date(CU.diambil).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}${cuacaGalat ? ' · ' + esc(cuacaGalat) : ''}. Perkiraan model, bukan alat ukur di lokasi. <a href="https://open-meteo.com/" target="_blank" rel="noopener">Data: Open-Meteo</a></p>`;
+  }
+  document.querySelectorAll('.cuaca').forEach(el => { el.innerHTML = kepala + isi; });
+}
+async function muatCuaca(paksa) {
+  if (cuacaSibuk || (!paksa && CU && Date.now() - CU.diambil < 30 * 60000)) return tampilCuaca();
+  cuacaSibuk = true; cuacaGalat = '';
+  try {
+    const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + lokasi.lat + '&longitude=' + lokasi.lon +
+      '&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m' +
+      '&daily=weather_code,temperature_2m_max,precipitation_sum,precipitation_probability_max&past_days=92&forecast_days=7&timezone=auto';
+    const r = await fetch(u);
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    if (!j.current || !j.daily) throw new Error('data');
+    CU = { current: j.current, daily: j.daily, diambil: Date.now() };
+    simpanLokal('cuacaData', CU);
+  } catch (_) { cuacaGalat = 'Gagal memperbarui cuaca, periksa koneksi internet'; }
+  cuacaSibuk = false; tampilCuaca();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cu]'); if (!b) return;
+  if (b.dataset.cu === 'segar') return muatCuaca(true);
+  if (!navigator.geolocation) return alert('Perangkat ini tidak mendukung lokasi.');
+  navigator.geolocation.getCurrentPosition(p => {
+    lokasi = { lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2), nama: 'Lokasi saya' };
+    simpanLokal('cuacaLokasi', lokasi); CU = null; tampilCuaca(); muatCuaca(true);
+  }, () => alert('Lokasi tidak bisa diambil. Izinkan akses lokasi lalu coba lagi.'));
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) muatCuaca(); });
+
+$('nav').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); if (!b || DIAM.matches) return;
+  const r = b.getBoundingClientRect(), u = Math.max(r.width, r.height), i = document.createElement('i');
+  i.className = 'riak';
+  Object.assign(i.style, { width: u + 'px', height: u + 'px', left: e.clientX - r.left - u / 2 + 'px', top: e.clientY - r.top - u / 2 + 'px' });
+  b.appendChild(i); setTimeout(() => i.remove(), 600);
+});
+
+/* ---------- Periode pengerjaan di judul ---------- */
+async function perbaruiPeriode() {
+  const semua = await Promise.all(['nota', 'item', 'upah', 'progress'].map(n => DB.all(n)));
+  const tgl = [].concat(...semua).map(x => String(x.tanggal)).filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t)).sort();
+  if (!tgl.length) { $('periode').textContent = 'Tana Paser · belum ada catatan'; return; }
+  const a = tgl[0], z = tgl[tgl.length - 1];
+  const bln = t => new Date(t.slice(0, 7) + '-15T12:00').toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
+  const lama = (z.slice(0, 4) - a.slice(0, 4)) * 12 + (z.slice(5, 7) - a.slice(5, 7)) + 1;
+  $('periode').textContent = 'Tana Paser · ' + (lama > 1 ? bln(a) + ' – ' + bln(z) + ' (' + lama + ' bulan)' : bln(a));
+}
 
 /* ---------- Mulai ---------- */
 (async function init() {
   try {
     await DB.open(); await loadSet();
     $('uKat').innerHTML = optKat(); $('uTgl').value = hariIni(); hitungU(); cekAI(); rekap(); $('promptBox').value = promptNota(true); isiDatalist(); resetPg();
+    tampilCuaca(); muatCuaca(); perbaruiPeriode();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   } catch (e) { document.querySelector('main').innerHTML = `<div class="msg bad">Penyimpanan lokal tidak bisa dibuka: ${esc(e.message)}. Jangan gunakan Mode Pribadi (Private Browsing).</div>`; }
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(() => {});
