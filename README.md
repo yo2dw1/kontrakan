@@ -21,6 +21,25 @@ Buka <http://localhost:8000>. Gunakan HTTP/HTTPS, bukan membuka `index.html` lan
 
 Setiap push ke `main` akan memicu deployment GitHub Pages. Berkas aplikasi (`index.html`, `sw.js`, `manifest.webmanifest`, dan ikon) harus tetap berada di root repository.
 
+## Pasang aplikasi di layar utama
+
+Setelah aplikasi di-deploy, buka alamat HTTPS-nya pada perangkat yang ingin digunakan. Aplikasi dapat ditambahkan sebagai ikon/shortcut dan dibuka langsung dari layar utama.
+
+### iPhone atau iPad
+
+1. Buka alamat aplikasi di **Safari**.
+2. Ketuk tombol **Bagikan**.
+3. Pilih **Tambahkan ke Layar Utama**.
+4. Ubah nama ikon jika perlu, lalu ketuk **Tambah**. Jika pilihan **Buka sebagai App Web** tersedia, aktifkan agar aplikasi terbuka seperti aplikasi mandiri.
+
+### Ponsel atau tablet Android
+
+1. Buka alamat aplikasi di **Chrome**.
+2. Ketuk menu **⋮**, lalu pilih **Instal aplikasi** atau **Tambahkan ke layar utama** (nama menu dapat berbeda menurut perangkat).
+3. Konfirmasi dengan mengetuk **Instal** atau **Tambahkan**.
+
+Setelah terpasang, ketuk ikon **Kontrakan** di layar utama untuk membuka aplikasi. Catatan tetap tersimpan pada browser/perangkat tempat data dibuat.
+
 ## Deploy ke hosting statis lain
 
 Unggah seluruh berkas di root repository ke document root penyedia hosting statis. Pastikan situs dilayani melalui HTTPS agar aplikasi dapat dipasang dan service worker dapat berjalan.
