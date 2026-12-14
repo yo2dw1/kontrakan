@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<title>Biaya Kontrakan</title>
+<title>Biaya Pembangunan Kontrakan</title>
 <style>
   :root {
     --b:#2563eb; --b-dk:#1e40af; --b-bg:#eff6ff;
@@ -47,6 +47,9 @@
     box-shadow:0 8px 32px -8px rgba(0,0,0,.25), 0 4px 12px rgba(0,0,0,.12);
   }
   header .brand { display:flex; align-items:center; gap:10px; }
+  header .judul { line-height:1.25; }
+  header .judul small { display:block; font-size:11.5px; font-weight:500; opacity:.75; letter-spacing:0; }
+  header .ver { white-space:nowrap; }
   header .ic { width:26px; height:26px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.2)); }
   header .ver {
     font-weight:600; font-size:11px; letter-spacing:.03em;
@@ -383,7 +386,7 @@
   <symbol id="i-audit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></g></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></g></symbol>
 </svg>
-<header><span class="brand"><svg class="ic"><use href="#i-helm"/></svg><span>Biaya Kontrakan</span></span><span class="ver">versi 10</span></header>
+<header><span class="brand"><svg class="ic"><use href="#i-helm"/></svg><span class="judul">Biaya Pembangunan Kontrakan<small id="periode">Tana Paser</small></span></span><span class="ver">versi 11</span></header>
 <nav id="nav">
   <button data-t="rekap" class="on"><svg class="ic"><use href="#i-chart"/></svg>Rekap</button>
   <button data-t="nota"><svg class="ic" style="color:var(--mat)"><use href="#i-receipt"/></svg>Nota</button>
@@ -682,6 +685,7 @@ function tab(t) {
   if (t === 'rekap') rekap(); if (t === 'riwayat') riwayat(); if (t === 'set') isiSet(); if (t === 'bandingkan') bandingkan(); if (t === 'audit') audit(); if (t === 'nota') isiDatalist(); if (t === 'progres') progres();
   window.scrollTo(0, 0);
   geserPil();
+  perbaruiPeriode();
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => tab(b.dataset.t));
 document.querySelectorAll('[data-rw]').forEach(b => b.onclick = () => { rwMode = b.dataset.rw; riwayat(); });
@@ -1512,6 +1516,7 @@ const fmtTgl = t => /^\d{4}-\d{2}-\d{2}$/.test(t) ? t.slice(8) + '-' + t.slice(5
 const fmtQ = x => String(Math.round((Number(x) || 0) * 100) / 100).replace('.', ',');
 const ringNotaJudul = n => (n.toko || '(tanpa toko)') + (n.noNota ? ' #' + n.noNota : '') + ' · ' + rp(n.total) + ' · ' + fmtTgl(n.tanggal);
 async function catat(aksi, jenis, ref, ringkas, sebelum, sesudah) {
+  perbaruiPeriode();
   toast({ tambah: '✓ Tersimpan', ubah: '✓ Perubahan disimpan', hapus: '🗑 Dipindahkan ke Sampah' }[aksi] || '✓ Selesai');
   try { await DB.put('log', { id: uid('l'), waktu: new Date().toISOString(), aksi, jenis, ref, ringkas, sebelum: sebelum || null, sesudah: sesudah || null }); } catch (_) { /* log bersifat tambahan */ }
 }
@@ -2038,7 +2043,7 @@ function PdfDoc() {
       const n = pages.length;
       pages.forEach((p, i) => {
         ops = p; const t = 'Halaman ' + (i + 1) + ' dari ' + n;
-        d.text('Biaya Kontrakan', M, H - 22, 8, false, [0.5, 0.5, 0.5]);
+        d.text('Biaya Pembangunan Kontrakan', M, H - 22, 8, false, [0.5, 0.5, 0.5]);
         d.text(t, W - M - tw(t, 8, false), H - 22, 8, false, [0.5, 0.5, 0.5]);
       });
       const objs = {}, kids = [];
@@ -2418,12 +2423,23 @@ $('nav').addEventListener('pointerdown', e => {
   b.appendChild(i); setTimeout(() => i.remove(), 600);
 });
 
+/* ---------- Periode pengerjaan di judul ---------- */
+async function perbaruiPeriode() {
+  const semua = await Promise.all(['nota', 'item', 'upah', 'progress'].map(n => DB.all(n)));
+  const tgl = [].concat(...semua).map(x => String(x.tanggal)).filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t)).sort();
+  if (!tgl.length) { $('periode').textContent = 'Tana Paser · belum ada catatan'; return; }
+  const a = tgl[0], z = tgl[tgl.length - 1];
+  const bln = t => new Date(t.slice(0, 7) + '-15T12:00').toLocaleDateString('id-ID', { month: 'short', year: 'numeric' });
+  const lama = (z.slice(0, 4) - a.slice(0, 4)) * 12 + (z.slice(5, 7) - a.slice(5, 7)) + 1;
+  $('periode').textContent = 'Tana Paser · ' + (lama > 1 ? bln(a) + ' – ' + bln(z) + ' (' + lama + ' bulan)' : bln(a));
+}
+
 /* ---------- Mulai ---------- */
 (async function init() {
   try {
     await DB.open(); await loadSet();
     $('uKat').innerHTML = optKat(); $('uTgl').value = hariIni(); hitungU(); cekAI(); rekap(); $('promptBox').value = promptNota(true); isiDatalist(); resetPg();
-    tampilCuaca(); muatCuaca();
+    tampilCuaca(); muatCuaca(); perbaruiPeriode();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   } catch (e) { document.querySelector('main').innerHTML = `<div class="msg bad">Penyimpanan lokal tidak bisa dibuka: ${esc(e.message)}. Jangan gunakan Mode Pribadi (Private Browsing).</div>`; }
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(() => {});
