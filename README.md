@@ -25,11 +25,29 @@ Setiap push ke `main` akan memicu deployment GitHub Pages. Berkas aplikasi (`ind
 
 Unggah seluruh berkas di root repository ke document root penyedia hosting statis. Pastikan situs dilayani melalui HTTPS agar aplikasi dapat dipasang dan service worker dapat berjalan.
 
+## Mengatur dan menggunakan pembaca nota otomatis
+
+Pembaca nota otomatis memerlukan kunci API dari salah satu penyedia AI berikut:
+
+- **Google Gemini:** buat kunci API di [Google AI Studio](https://aistudio.google.com/app/apikey).
+- **Anthropic Claude:** buat kunci API di [Anthropic Console](https://console.anthropic.com/settings/keys).
+
+Setelah memiliki kunci:
+
+1. Buka aplikasi melalui alamat HTTPS, lalu masuk ke tab **Pengaturan**.
+2. Pada bagian **Pembaca nota (AI)**, pilih **Google Gemini** atau **Anthropic Claude**.
+3. Tempel kunci ke kolom penyedia yang dipilih. Biarkan nama model bawaan, kecuali penyedia sudah tidak mendukung model itu.
+4. Tekan **Simpan & tes koneksi**. Pastikan muncul pesan **Terhubung** sebelum melanjutkan.
+5. Buka tab **Nota**, pilih atau foto nota (gambar atau PDF), lalu tunggu hasil bacaan AI.
+6. Periksa dan koreksi tanggal, toko, total, serta setiap barang. Tekan **Simpan** setelah hasilnya benar.
+
+Jika koneksi gagal, pastikan kunci benar dan penyedia mengizinkan penggunaan API serta memiliki kuota. Bila muncul pesan model tidak tersedia, ubah nama model pada **Pengaturan**. Alternatifnya, bagian **Cara gratis tanpa kunci API** di tab **Nota** menjelaskan cara meminta AI melalui aplikasi chat dan menempelkan hasilnya.
+
 ## Data dan privasi
 
 Catatan aplikasi disimpan di penyimpanan browser pada perangkat ini, bukan di server. Gunakan fitur **Cadangkan semua (JSON + foto)** secara berkala dan simpan berkas cadangan di tempat aman. Menghapus data browser dapat menghapus catatan yang belum dicadangkan.
 
-Fitur pembaca nota otomatis bersifat opsional. Jika memakai kunci API Gemini atau Claude, masukkan melalui tab Pengaturan aplikasi, bukan ke berkas repository. Kunci disimpan di browser dan permintaan pembacaan nota dikirim ke penyedia AI yang dipilih.
+Fitur pembaca nota otomatis bersifat opsional. Kunci API disimpan di browser pada perangkat ini dan tidak boleh dimasukkan ke berkas repository. Foto nota dan permintaan pembacaan dikirim langsung ke penyedia AI yang dipilih; penggunaan dapat tunduk pada biaya dan batas kuota penyedia. Gunakan kunci khusus aplikasi ini dan lindungi perangkat/browser yang menyimpannya.
 
 ## Hak cipta
 
