@@ -45,7 +45,6 @@
     color:#fff; padding:calc(12px + env(safe-area-inset-top)) 16px 12px;
     font-weight:700; font-size:17px; letter-spacing:-.01em;
     box-shadow:0 8px 32px -8px rgba(0,0,0,.25), 0 4px 12px rgba(0,0,0,.12);
-    backdrop-filter:saturate(20px) blur(12px);
   }
   header .brand { display:flex; align-items:center; gap:10px; }
   header .ic { width:26px; height:26px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.2)); }
@@ -57,8 +56,7 @@
 
   nav {
     display:flex; gap:6px; padding:8px 12px; overflow-x:auto;
-    background:rgba(255,255,255,.88);
-    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+    background:rgba(255,255,255,.97);
     border-bottom:1px solid var(--line);
     position:sticky; top:0; z-index:10;
     scrollbar-width:none; scroll-snap-type:x proximity;
@@ -102,11 +100,6 @@
     background:var(--surf); border:1px solid var(--line); border-radius:var(--r-sm);
     padding:16px; margin-bottom:14px;
     box-shadow:0 4px 16px -4px rgba(15,23,42,.10), 0 2px 6px rgba(15,23,42,.06);
-    transition:all .3s ease;
-  }
-  .card:hover {
-    box-shadow:0 8px 24px -4px rgba(15,23,42,.15), 0 4px 12px rgba(15,23,42,.08);
-    transform:translateY(-4px);
   }
   .card > b { font-size:15.5px; letter-spacing:-.01em; color:var(--ink); }
   .card.mat { border-top:3px solid var(--mat); background:linear-gradient(180deg, rgba(255,247,237,.55) 0%, #fff 48px); }
@@ -295,6 +288,65 @@
     .item { grid-template-columns:1fr 1fr; }
     .item .nama, .item .kat { grid-column:1 / -1; }
   }
+
+  /* ---------- Animasi (hanya transform/opacity agar tetap ringan) ---------- */
+  body { padding-bottom:calc(92px + env(safe-area-inset-bottom)); }
+  header .ic { animation:helm .9s ease-out .2s both; }
+  @keyframes helm { 0% { transform:translateY(-14px) rotate(-25deg); opacity:0; } 60% { transform:translateY(2px) rotate(8deg); opacity:1; } 100% { transform:none; } }
+
+  #navPil { position:absolute; left:0; top:0; border-radius:16px; background:var(--b-bg); border:1px solid rgba(37,99,235,.28); pointer-events:none;
+    transition:transform .35s cubic-bezier(.3,1.3,.5,1), width .25s ease, background-color .25s; }
+  nav button { z-index:1; }
+  nav button.on, nav button[data-t].on { background:transparent; border-color:transparent; box-shadow:none; }
+
+  section.on { animation:none; }
+  section.on > *, section.on > .grid > .card, section.on > .grid2 > .card { animation:masuk .4s cubic-bezier(.2,.8,.2,1) backwards; }
+  section.on > .grid, section.on > .grid2 { animation:none; }
+  section.on > :nth-child(2), section.on > .grid > :nth-child(2) { animation-delay:.05s; }
+  section.on > :nth-child(3), section.on > .grid > :nth-child(3) { animation-delay:.1s; }
+  section.on > :nth-child(4), section.on > .grid > :nth-child(4) { animation-delay:.15s; }
+  section.on > :nth-child(n+5), section.on > .grid > :nth-child(n+5) { animation-delay:.2s; }
+  @keyframes masuk { from { opacity:0; transform:translateY(16px) scale(.98); } }
+
+  .grid .card { transition:transform .2s ease, box-shadow .2s ease; }
+  @media (hover:hover) { .grid .card:hover { transform:translateY(-3px); box-shadow:var(--sh-md); } }
+
+  .an-x, .an-y, .bar > i { transform-box:fill-box; }
+  .an-x { transform-origin:left center; animation:tumbuhX .7s cubic-bezier(.2,.8,.2,1) .15s backwards; }
+  .an-y { transform-origin:center bottom; animation:tumbuhY .7s cubic-bezier(.3,1.3,.5,1) .15s backwards; }
+  .an-d { animation:donat .9s ease-out .15s backwards; }
+  .bar > i { transform-origin:left center; animation:tumbuhX .8s cubic-bezier(.2,.8,.2,1) .2s backwards; }
+  @keyframes tumbuhX { from { transform:scaleX(0); } }
+  @keyframes tumbuhY { from { transform:scaleY(0); } }
+  @keyframes donat { from { stroke-dasharray:0 100; } }
+
+  button.btn { transition:transform .15s ease, box-shadow .2s ease, background-color .2s, border-color .2s, color .2s; }
+  #modal.on #mBody > * { animation:pop .25s cubic-bezier(.3,1.3,.5,1); }
+  @keyframes pop { from { opacity:0; transform:scale(.92); } }
+  .msg { animation:masuk .3s ease-out; }
+
+  .big { white-space:nowrap; font-size:clamp(16px,4.6vw,22px); }
+  @media (max-width:760px) { .grid .card { padding:12px; } }
+
+  /* Ringkasan pintar */
+  .pintar { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; margin-top:10px; }
+  .pintar > div { background:var(--surf-2); border-radius:var(--r); padding:10px 12px; border-left:4px solid var(--b); }
+  .pintar > div.bahaya { border-left-color:var(--bad); background:var(--bad-bg); }
+  .pintar > div.aman { border-left-color:var(--ok); background:var(--ok-bg); }
+  .pintar b { display:block; font-size:16px; }
+
+  /* Tombol catat cepat & notifikasi */
+  #cepat { position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:20; display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
+  #cepat button { border:0; cursor:pointer; font-family:inherit; font-weight:700; color:#fff; box-shadow:var(--sh-md); }
+  #cepat .menu { display:flex; flex-direction:column; align-items:flex-end; gap:8px; visibility:hidden; opacity:0; transform:translateY(12px); transition:.2s ease; }
+  #cepat.buka .menu { visibility:visible; opacity:1; transform:none; }
+  #cepat .menu button { border-radius:999px; padding:11px 18px; font-size:14px; min-height:44px; background:#1e293b; }
+  #cepatBtn { width:58px; height:58px; border-radius:50%; font-size:30px; line-height:1; background:linear-gradient(135deg,#2563eb,#0d9488); transition:transform .25s cubic-bezier(.3,1.5,.5,1); }
+  #cepat.buka #cepatBtn { transform:rotate(135deg); }
+  #toast { position:fixed; left:50%; bottom:calc(88px + env(safe-area-inset-bottom)); z-index:40; background:#0f172a; color:#fff; padding:10px 18px; border-radius:999px; font-weight:600; white-space:nowrap; pointer-events:none; opacity:0; transform:translate(-50%,20px) scale(.9); transition:.25s cubic-bezier(.3,1.4,.5,1); }
+  #toast.on { opacity:1; transform:translate(-50%,0) scale(1); }
+
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
 </style>
 </head>
 <body>
@@ -309,7 +361,7 @@
   <symbol id="i-audit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></g></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></g></symbol>
 </svg>
-<header><span class="brand"><svg class="ic"><use href="#i-helm"/></svg><span>Biaya Kontrakan</span></span><span class="ver">versi 8</span></header>
+<header><span class="brand"><svg class="ic"><use href="#i-helm"/></svg><span>Biaya Kontrakan</span></span><span class="ver">versi 9</span></header>
 <nav id="nav">
   <button data-t="rekap" class="on"><svg class="ic"><use href="#i-chart"/></svg>Rekap</button>
   <button data-t="nota"><svg class="ic" style="color:var(--mat)"><use href="#i-receipt"/></svg>Nota</button>
@@ -331,6 +383,7 @@
     <div class="card"><div class="muted">Sisa Anggaran</div><div class="big" id="tS">-</div></div>
     <div class="card prog"><div class="muted"><svg class="ic sm" style="color:var(--b)"><use href="#i-build"/></svg>Progres Bangunan</div><div class="big" id="tP">-</div></div>
   </div>
+  <div class="card"><b>Ringkasan pintar</b><div class="pintar" id="pintar"></div></div>
   <div class="grid2">
     <div class="card"><b>Komposisi biaya</b><div id="chDonut"></div></div>
     <div class="card"><b>Biaya per bulan</b>
@@ -527,6 +580,19 @@
 </main>
 
 <datalist id="dlToko"></datalist><datalist id="dlBarang"></datalist>
+<!-- Copyright -->
+<div style="text-align:center; padding:16px 0 8px; color:var(--muted); font-size:13px; border-top:1px solid var(--line);">
+ © 2026 Kontrakan - Tana Paser, Kalimantan Timur
+</div>
+<div id="cepat">
+  <div class="menu">
+    <button data-c="nota">📷 Foto nota</button>
+    <button data-c="upah">👷 Catat upah</button>
+    <button data-c="progres">🏗️ Catat progres</button>
+  </div>
+  <button id="cepatBtn" aria-label="Catat cepat" aria-expanded="false">+</button>
+</div>
+<div id="toast" role="status"></div>
 <div id="modal"><div class="top"><button id="mClose">Tutup</button></div><div id="mBody"></div></div>
 
 <script>
@@ -582,6 +648,7 @@ function tab(t) {
   document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === t));
   if (t === 'rekap') rekap(); if (t === 'riwayat') riwayat(); if (t === 'set') isiSet(); if (t === 'bandingkan') bandingkan(); if (t === 'audit') audit(); if (t === 'nota') isiDatalist(); if (t === 'progres') progres();
   window.scrollTo(0, 0);
+  geserPil();
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => tab(b.dataset.t));
 document.querySelectorAll('[data-rw]').forEach(b => b.onclick = () => { rwMode = b.dataset.rw; riwayat(); });
@@ -606,8 +673,10 @@ async function dataRekap() {
 async function rekap() {
   const R = await dataRekap(), PR = await hitungProgres();
   const { per, bln, tm, tu, tot, ta } = R;
-  $('tM').textContent = rp(tm); $('tU').textContent = rp(tu); $('tT').textContent = rp(tot); $('tS').textContent = ta ? rp(ta - tot) : '-';
-  $('tP').textContent = PR.total == null ? '-' : Math.round(PR.total) + '%';
+  naik('tM', tm); naik('tU', tu); naik('tT', tot);
+  if (ta) naik('tS', ta - tot); else $('tS').textContent = '-';
+  if (PR.total == null) $('tP').textContent = '-'; else naik('tP', PR.total, n => Math.round(n) + '%');
+  ringkasanPintar(R, PR);
   let h = '<tr><th>Kategori</th><th class="r">Anggaran</th><th class="r tm">Material</th><th class="r tu">Upah</th><th class="r">Terpakai</th><th class="r">Sisa</th><th>Progres biaya</th></tr>';
   Object.keys(per).forEach(k => {
     const a = Number(SET.anggaran[k]) || 0, t = per[k].m + per[k].u, pct = a ? t / a * 100 : 0;
@@ -1409,6 +1478,7 @@ const fmtTgl = t => /^\d{4}-\d{2}-\d{2}$/.test(t) ? t.slice(8) + '-' + t.slice(5
 const fmtQ = x => String(Math.round((Number(x) || 0) * 100) / 100).replace('.', ',');
 const ringNotaJudul = n => (n.toko || '(tanpa toko)') + (n.noNota ? ' #' + n.noNota : '') + ' · ' + rp(n.total) + ' · ' + fmtTgl(n.tanggal);
 async function catat(aksi, jenis, ref, ringkas, sebelum, sesudah) {
+  toast({ tambah: '✓ Tersimpan', ubah: '✓ Perubahan disimpan', hapus: '🗑 Dipindahkan ke Sampah' }[aksi] || '✓ Selesai');
   try { await DB.put('log', { id: uid('l'), waktu: new Date().toISOString(), aksi, jenis, ref, ringkas, sebelum: sebelum || null, sesudah: sesudah || null }); } catch (_) { /* log bersifat tambahan */ }
 }
 async function isiDatalist() {
@@ -1621,8 +1691,8 @@ function donutSVG(tm, tu) {
   const pm = tm / t * 100, pu = 100 - pm;
   return `<svg viewBox="0 0 42 42" ${SVGF} style="width:100%;max-width:224px;display:block;margin:10px auto">
     <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#f1f5f9" stroke-width="5.6"/>
-    <circle cx="21" cy="21" r="15.9155" fill="none" stroke="${C_MAT}" stroke-width="5.6" stroke-dasharray="${pm} ${100 - pm}" stroke-dashoffset="25"/>
-    <circle cx="21" cy="21" r="15.9155" fill="none" stroke="${C_UPAH}" stroke-width="5.6" stroke-dasharray="${pu} ${100 - pu}" stroke-dashoffset="${25 - pm}"/>
+    <circle cx="21" cy="21" r="15.9155" fill="none" class="an-d" stroke="${C_MAT}" stroke-width="5.6" stroke-dasharray="${pm} ${100 - pm}" stroke-dashoffset="25"/>
+    <circle cx="21" cy="21" r="15.9155" fill="none" class="an-d" stroke="${C_UPAH}" stroke-width="5.6" stroke-dasharray="${pu} ${100 - pu}" stroke-dashoffset="${25 - pm}"/>
     <circle cx="21" cy="21" r="12.4" fill="#ffffff"/>
     <text x="21" y="20.2" text-anchor="middle" font-size="4.2" font-weight="800" fill="#0f172a">${esc(jt(t))}</text>
     <text x="21" y="24.8" text-anchor="middle" font-size="2.3" font-weight="600" fill="#64748b">TOTAL BIAYA</text></svg>
@@ -1646,7 +1716,7 @@ function batangKategori(R) {
     o += `<defs><clipPath id="${cid}"><rect x="${L}" y="${y + 3}" width="${Math.max(wt, 0)}" height="16" rx="4"/></clipPath></defs>`;
     o += `<text x="0" y="${y + 15}" font-size="11.5" font-weight="500" fill="#0f172a">${esc(potong(r.k, 19))}</text>`;
     o += `<rect x="${L}" y="${y + 3}" width="${Wb}" height="16" rx="4" fill="#f1f5f9"/>`;
-    if (wt > 0) o += `<g clip-path="url(#${cid})"><rect x="${L}" y="${y + 3}" width="${wm}" height="16" fill="${C_MAT}"/><rect x="${L + wm}" y="${y + 3}" width="${wu}" height="16" fill="${C_UPAH}"/></g>`;
+    if (wt > 0) o += `<g class="an-x" clip-path="url(#${cid})"><rect x="${L}" y="${y + 3}" width="${wm}" height="16" fill="${C_MAT}"/><rect x="${L + wm}" y="${y + 3}" width="${wu}" height="16" fill="${C_UPAH}"/></g>`;
     o += `<text x="${L + wt + 6}" y="${y + 15}" font-size="11" font-weight="700" fill="#0f172a">${esc(jt(r.m + r.u))}</text>`;
     if (r.a > 0) { const xa = L + r.a / mx * Wb; o += `<line x1="${xa}" x2="${xa}" y1="${y}" y2="${y + 22}" stroke="${C_ANG}" stroke-width="2.2" stroke-linecap="round"/>`; }
   });
@@ -1670,7 +1740,7 @@ function kolomBulan(R) {
     const m = R.bln[k].m, u = R.bln[k].u, x = pl + i * slot + (slot - bw) / 2, hm = m / mx * ch, hu = u / mx * ch, ht = hm + hu, cid = 'kb' + i;
     if (ht > 0) {
       o += `<defs><clipPath id="${cid}"><rect x="${x}" y="${yb - ht}" width="${bw}" height="${ht + 4}" rx="4"/></clipPath></defs>`;
-      o += `<g clip-path="url(#${cid})"><rect x="${x}" y="${yb - hm}" width="${bw}" height="${hm}" fill="${C_MAT}"/><rect x="${x}" y="${yb - ht}" width="${bw}" height="${hu}" fill="${C_UPAH}"/></g>`;
+      o += `<g class="an-y" clip-path="url(#${cid})"><rect x="${x}" y="${yb - hm}" width="${bw}" height="${hm}" fill="${C_MAT}"/><rect x="${x}" y="${yb - ht}" width="${bw}" height="${hu}" fill="${C_UPAH}"/></g>`;
     }
     o += `<text x="${x + bw / 2}" y="${yb - ht - 5}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">${esc(jt(m + u))}</text>`;
     o += `<text x="${x + bw / 2}" y="${yb + 14}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">${BL[+k.slice(5) - 1]}</text><text x="${x + bw / 2}" y="${yb + 25}" text-anchor="middle" font-size="9" fill="#94a3b8">${k.slice(2, 4)}</text>`;
@@ -1694,10 +1764,10 @@ function batangProgres(R, PR) {
   rows.forEach((k, i) => {
     const y = i * rh + 5, pg = PR.last[k] ? PR.last[k].persen : 0, a = Number(SET.anggaran[k]) || 0, per = R.per[k] || { m: 0, u: 0 }, bp = a ? (per.m + per.u) / a * 100 : null;
     o += `<text x="0" y="${y + 18}" font-size="11.5" font-weight="500" fill="#0f172a">${esc(potong(k, 19))}</text>`;
-    o += `<rect x="${L}" y="${y + 2}" width="${Wb}" height="14" rx="4" fill="#f1f5f9"/><rect x="${L}" y="${y + 2}" width="${Math.min(pg, 100) / 100 * Wb}" height="14" rx="4" fill="${C_PG}"/>`;
+    o += `<rect x="${L}" y="${y + 2}" width="${Wb}" height="14" rx="4" fill="#f1f5f9"/><rect class="an-x" x="${L}" y="${y + 2}" width="${Math.min(pg, 100) / 100 * Wb}" height="14" rx="4" fill="${C_PG}"/>`;
     o += `<text x="${L + Wb + 8}" y="${y + 13}" font-size="11" font-weight="700" fill="${C_PG}">${Math.round(pg)}%</text>`;
     if (bp !== null) {
-      o += `<rect x="${L}" y="${y + 20}" width="${Wb}" height="10" rx="4" fill="#f1f5f9"/><rect x="${L}" y="${y + 20}" width="${Math.min(bp, 100) / 100 * Wb}" height="10" rx="4" fill="${bp > 100 ? '#b91c1c' : '#94a3b8'}"/>`;
+      o += `<rect x="${L}" y="${y + 20}" width="${Wb}" height="10" rx="4" fill="#f1f5f9"/><rect class="an-x" x="${L}" y="${y + 20}" width="${Math.min(bp, 100) / 100 * Wb}" height="10" rx="4" fill="${bp > 100 ? '#b91c1c' : '#94a3b8'}"/>`;
       o += `<text x="${L + Wb + 8}" y="${y + 29}" font-size="10.5" font-weight="600" fill="${bp > 100 ? '#b91c1c' : '#475569'}">${Math.round(bp)}%</text>`;
     } else o += `<text x="${L}" y="${y + 29}" font-size="10" fill="#94a3b8">anggaran belum diisi</text>`;
   });
@@ -2173,6 +2243,74 @@ $('btnPdf').onclick = async () => {
   $('btnPdf').disabled = false;
 };
 
+/* ---------- Animasi, ringkasan pintar, catat cepat ---------- */
+const DIAM = matchMedia('(prefers-reduced-motion: reduce)');
+function naik(id, ke, fmt) {
+  const el = $(id), f = fmt || rp, dari = Number(el.dataset.v) || 0;
+  el.dataset.v = ke;
+  cancelAnimationFrame(el._raf);
+  if (DIAM.matches || dari === ke) { el.textContent = f(ke); return; }
+  const mulai = performance.now();
+  const langkah = t => {
+    const x = Math.min(1, Math.max(0, (t - mulai) / 800));
+    el.textContent = f(dari + (ke - dari) * (1 - Math.pow(1 - x, 3)));
+    if (x < 1) el._raf = requestAnimationFrame(langkah);
+  };
+  el._raf = requestAnimationFrame(langkah);
+}
+function ringkasanPintar(R, PR) {
+  const { per, bln, tot, ta } = R, kartu = [];
+  const k = (judul, isi, cls) => kartu.push(`<div class="${cls || ''}"><span class="muted">${judul}</span><b>${isi}</b></div>`);
+  if (!tot) { $('pintar').innerHTML = '<span class="muted">Catat nota atau upah pertama untuk melihat ringkasan.</span>'; return; }
+  if (ta) {
+    const pct = tot / ta * 100;
+    k('Anggaran terpakai', Math.round(pct) + '% dari ' + esc(jt(ta)), pct > 100 ? 'bahaya' : 'aman');
+    const lewat = Object.keys(per).filter(n => Number(SET.anggaran[n]) > 0 && per[n].m + per[n].u > Number(SET.anggaran[n]));
+    k('Tahap melebihi anggaran', lewat.length ? esc(lewat.join(', ')) : 'Tidak ada', lewat.length ? 'bahaya' : 'aman');
+    // Perkiraan biaya akhir: biaya nyata dibanding nilai pekerjaan yang sudah jadi.
+    let jadi = 0, pakai = 0;
+    Object.keys(per).forEach(n => {
+      const a = Number(SET.anggaran[n]) || 0; if (!a) return;
+      jadi += a * (PR.last[n] ? Number(PR.last[n].persen) || 0 : 0) / 100; pakai += per[n].m + per[n].u;
+    });
+    if (jadi / ta >= 0.1 && pakai) {
+      const akhir = ta * pakai / jadi;
+      k('Perkiraan kasar biaya akhir (dari progres)', esc(jt(akhir)), akhir > ta ? 'bahaya' : 'aman');
+    }
+  } else k('Anggaran', 'Belum diisi (lihat tabel Per kategori)');
+  const top = Object.keys(per).sort((a, b) => per[b].m + per[b].u - per[a].m - per[a].u)[0];
+  k('Biaya terbesar', esc(top) + ' · ' + Math.round((per[top].m + per[top].u) / tot * 100) + '%');
+  const nb = Object.keys(bln).length;
+  if (nb) k('Rata-rata per bulan', esc(jt(tot / nb)));
+  $('pintar').innerHTML = kartu.join('');
+}
+
+let toastTimer;
+function toast(teks) {
+  const el = $('toast'); el.textContent = teks; el.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
+}
+
+const pil = document.createElement('span'); pil.id = 'navPil'; $('nav').prepend(pil);
+const WARNA_PIL = { nota: ['#fff7ed', 'rgba(234,88,12,.28)'], upah: ['#f0fdfa', 'rgba(13,148,136,.28)'] };
+function geserPil() {
+  const nav = $('nav'), b = nav.querySelector('button.on'); if (!b) return;
+  const w = WARNA_PIL[b.dataset.t] || ['#eff6ff', 'rgba(37,99,235,.28)'];
+  Object.assign(pil.style, { width: b.offsetWidth + 'px', height: b.offsetHeight + 'px', transform: `translate(${b.offsetLeft}px,${b.offsetTop}px)`, backgroundColor: w[0], borderColor: w[1] });
+  nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: DIAM.matches ? 'auto' : 'smooth' });
+}
+new ResizeObserver(geserPil).observe($('nav'));
+
+function bukaCepat(ya) { $('cepat').classList.toggle('buka', ya); $('cepatBtn').setAttribute('aria-expanded', ya); }
+$('cepatBtn').onclick = () => bukaCepat(!$('cepat').classList.contains('buka'));
+document.addEventListener('click', e => { if (!e.target.closest('#cepat')) bukaCepat(false); });
+document.querySelectorAll('#cepat [data-c]').forEach(b => b.onclick = () => {
+  const t = b.dataset.c; bukaCepat(false); tab(t);
+  if (t === 'nota') $('file').click();
+  if (t === 'upah') $('uNama').focus();
+  if (t === 'progres') $('pgTgl').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
 /* ---------- Mulai ---------- */
 (async function init() {
   try {
@@ -2185,8 +2323,3 @@ $('btnPdf').onclick = async () => {
 </script>
 </body>
 </html>
-
-<!-- Copyright -->
-<div style="text-align:center; padding:16px 0 8px; color:var(--muted); font-size:13px; border-top:1px solid var(--line);">
- © 2026 Kontrakan - Tana Paser, Kalimantan Timur
-</div>
