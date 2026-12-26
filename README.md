@@ -19,7 +19,7 @@ Buka <http://localhost:8000>. Gunakan HTTP/HTTPS, bukan membuka `index.html` lan
 3. Pilih branch `main` dan folder `/(root)`, lalu klik **Save**.
 4. Setelah deployment selesai, buka <https://yo2dw1.github.io/kontrakan/>.
 
-Setiap push ke `main` akan memicu deployment GitHub Pages. Berkas aplikasi (`index.html`, `sw.js`, `manifest.webmanifest`, dan ikon) harus tetap berada di root repository.
+Setiap push ke `main` akan memicu deployment GitHub Pages. Berkas aplikasi (`index.html`, `sw.js`, `manifest.webmanifest`, `rumah.jpg`, dan ikon) harus tetap berada di root repository.
 
 ## Pasang aplikasi di layar utama
 
@@ -71,3 +71,7 @@ Fitur pembaca nota otomatis bersifat opsional. Kunci API disimpan di browser pad
 ## Hak cipta
 
 Hak cipta © 2026 yo2dw1.
+
+## Gambar rumah
+
+`rumah.jpg` adalah gambar bawaan untuk banner di tab Rekap dan sampul PDF. Gambar bisa diganti dari aplikasi di **Pengaturan → Gambar rumah** (disimpan di perangkat), atau ganti berkas `rumah.jpg` di repository ini (disarankan lebar sekitar 1000 px, JPEG baseline, di bawah 150 KB).
