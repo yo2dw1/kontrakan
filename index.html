@@ -73,8 +73,8 @@
   /* Animasi memuat: hanya transform & opacity (dijalankan GPU), berhenti total saat disembunyikan */
   #loader, #splash { position:fixed; inset:0; z-index:300; display:none; align-items:center; justify-content:center; background:rgba(242,242,247,.82); }
   #loader.on { display:flex; animation:ldMasuk .2s ease-out; }
-  #splash { display:flex; z-index:301; background:var(--bg); opacity:0; animation:ldMasuk .25s .3s ease-out forwards; transition:opacity .3s; }
-  #splash.pergi { opacity:0 !important; animation:none; pointer-events:none; }
+  #splash { display:flex; z-index:301; background:var(--bg); transition:opacity .3s; }
+  #splash.pergi { opacity:0; pointer-events:none; }
   .ld-kotak { text-align:center; padding:22px 28px 18px; min-width:170px; border-radius:24px; background:var(--surf); box-shadow:0 14px 40px -12px rgba(0,0,0,.28), 0 1px 3px rgba(0,0,0,.08); }
   .ld-teks { margin-top:12px; font-size:14px; font-weight:600; color:var(--muted); max-width:240px; }
   .bata { position:relative; width:64px; height:50px; margin:0 auto; }
@@ -403,7 +403,7 @@
   <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></g></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></g></symbol>
 </svg>
-<header><span class="brand"><svg class="ic"><use href="#i-helm"/></svg><span class="judul">Biaya Pembangunan Kontrakan<small id="periode">Tana Paser</small><small id="hdrMeta" class="hmeta"></small></span></span><span class="ver">versi 16</span></header>
+<header><span class="brand"><svg class="ic"><use href="#i-helm"/></svg><span class="judul">Biaya Pembangunan Kontrakan<small id="periode">Tana Paser</small><small id="hdrMeta" class="hmeta"></small></span></span><span class="ver">versi 17</span></header>
 <nav id="nav">
   <button data-t="rekap" class="on"><svg class="ic"><use href="#i-chart"/></svg>Rekap</button>
   <button data-t="nota"><svg class="ic" style="color:var(--mat)"><use href="#i-receipt"/></svg>Nota</button>
@@ -457,7 +457,7 @@
 <!-- NOTA -->
 <section id="nota">
   <div class="card">
-    <b>1. Foto / pilih nota</b>
+    <b>Foto / pilih nota</b>
     <p class="muted">Ambil foto langsung dengan kamera, pilih dari Foto, atau pilih PDF. Hasil bacaan AI muncul di bawah untuk Anda periksa.</p>
     <button class="btn btn-kamera" id="btnKamera">📷 Buka kamera</button>
     <input type="file" id="kamera" accept="image/*" capture="environment" hidden>
@@ -485,7 +485,7 @@
   </div>
 
   <div class="card mat" id="formNota" style="display:none">
-    <svg class="ic sm" style="color:var(--mat)"><use href="#i-brick"/></svg><b id="judulNota">2. Periksa &amp; koreksi isi nota</b>
+    <svg class="ic sm" style="color:var(--mat)"><use href="#i-brick"/></svg><b id="judulNota">Periksa &amp; koreksi isi nota</b>
     <div class="grid" style="margin-top:10px">
       <div><label>Tanggal</label><input type="date" id="nTgl"></div>
       <div><label>Toko / Penjual</label><input id="nToko" list="dlToko" autocomplete="off"></div>
@@ -936,7 +936,7 @@ $('btnTempel').onclick = async () => {
 $('btnImpor2').onclick = () => {
   try {
     const d = normalisasi($('pasteAI').value);
-    bukaForm(d, '2. Periksa & koreksi isi nota');
+    bukaForm(d, 'Periksa & koreksi isi nota');
     $('pasteAI').value = '';
     $('pasteMsg').innerHTML = '<div class="msg ok">Formulir terisi. Periksa isinya, lalu tekan Simpan.</div>';
     $('formNota').scrollIntoView({ behavior: 'smooth' });
@@ -991,7 +991,7 @@ $('file').onchange = $('kamera').onchange = async e => {
     } catch (err) {
       $('status').innerHTML = `<div class="msg warn">AI gagal membaca: ${esc(err.message)}<br>Foto tetap dipakai sebagai bukti; isi manual di bawah.</div>`;
     }
-    bukaForm(d, '2. Periksa & koreksi isi nota');
+    bukaForm(d, 'Periksa & koreksi isi nota');
   } catch (err) { $('status').innerHTML = `<div class="msg bad">${esc(err.message)}</div>`; }
   L.stop(); e.target.value = '';
 };
@@ -2670,12 +2670,12 @@ function muat(teks) {
 }
 
 /* ---------- Waktu pembaruan data & versi aplikasi ---------- */
-const BUILD = '2027-01-01T16:01:00+08:00';
+const BUILD = '2027-01-02T04:58:00+08:00';
 let META = {};
 const fmtWaktu = t => { const d = new Date(t); return isNaN(d) ? '-' : d.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
 function isiMeta() {
   const a = $('hdrMeta'); if (a) a.innerHTML = 'Data diperbarui: <b>' + (META.lastChange ? fmtWaktu(META.lastChange) : 'belum ada data') + '</b><br>Aplikasi diunggah: <b>' + fmtWaktu(BUILD) + '</b>';
-  const b = $('metaInfo'); if (b) b.innerHTML = 'Data terakhir diperbarui: <b>' + (META.lastChange ? fmtWaktu(META.lastChange) : '-') + '</b><br>Cadangan terakhir dibuat: <b>' + (META.lastBackup ? fmtWaktu(META.lastBackup) : 'belum pernah') + '</b><br>Versi aplikasi: 16 · diunggah ' + fmtWaktu(BUILD);
+  const b = $('metaInfo'); if (b) b.innerHTML = 'Data terakhir diperbarui: <b>' + (META.lastChange ? fmtWaktu(META.lastChange) : '-') + '</b><br>Cadangan terakhir dibuat: <b>' + (META.lastBackup ? fmtWaktu(META.lastBackup) : 'belum pernah') + '</b><br>Versi aplikasi: 17 · diunggah ' + fmtWaktu(BUILD);
 }
 async function loadMeta() { const m = await DB.get('kv', 'meta'); META = (m && m.v) || {}; isiMeta(); }
 async function sentuh(k) { META[k || 'lastChange'] = new Date().toISOString(); try { await DB.put('kv', { k: 'meta', v: META }); } catch (_) {} isiMeta(); }
@@ -3090,7 +3090,7 @@ $('btnMic').onclick = () => {
     tampilCuaca(); muatCuaca(); perbaruiPeriode();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   } catch (e) { document.querySelector('main').innerHTML = `<div class="msg bad">Penyimpanan lokal tidak bisa dibuka: ${esc(e.message)}. Jangan gunakan Mode Pribadi (Private Browsing).</div>`; }
-  const sp = $('splash'); if (sp) { sp.classList.add('pergi'); setTimeout(() => sp.remove(), 400); }
+  const sp = $('splash'); if (sp) { await new Promise(r => setTimeout(r, Math.max(0, 900 - performance.now()))); sp.classList.add('pergi'); setTimeout(() => sp.remove(), 400); }
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
