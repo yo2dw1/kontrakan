@@ -70,6 +70,22 @@
   @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(215,0,21,.5); } 50% { box-shadow:0 0 0 10px rgba(215,0,21,0); } }
   #ctTeks { min-height:130px; margin-top:8px; font-size:17px; }
 
+  /* Animasi memuat: hanya transform & opacity (dijalankan GPU), berhenti total saat disembunyikan */
+  #loader, #splash { position:fixed; inset:0; z-index:300; display:none; align-items:center; justify-content:center; background:rgba(242,242,247,.82); }
+  #loader.on { display:flex; animation:ldMasuk .2s ease-out; }
+  #splash { display:flex; z-index:301; background:var(--bg); opacity:0; animation:ldMasuk .25s .3s ease-out forwards; transition:opacity .3s; }
+  #splash.pergi { opacity:0 !important; animation:none; pointer-events:none; }
+  .ld-kotak { text-align:center; padding:22px 28px 18px; min-width:170px; border-radius:24px; background:var(--surf); box-shadow:0 14px 40px -12px rgba(0,0,0,.28), 0 1px 3px rgba(0,0,0,.08); }
+  .ld-teks { margin-top:12px; font-size:14px; font-weight:600; color:var(--muted); max-width:240px; }
+  .bata { position:relative; width:64px; height:50px; margin:0 auto; }
+  .bata i { position:absolute; display:block; width:28px; height:13px; border-radius:3px; background:linear-gradient(180deg,#ffb340,#ff9500); animation:susun 1.6s ease-in-out infinite; will-change:transform,opacity; }
+  .bata i:nth-child(1) { left:2px; bottom:0; }
+  .bata i:nth-child(2) { left:34px; bottom:0; animation-delay:.18s; }
+  .bata i:nth-child(3) { left:18px; bottom:16px; animation-delay:.36s; }
+  .bata i:nth-child(4) { left:20px; bottom:32px; width:24px; height:14px; border-radius:12px 12px 2px 2px; background:linear-gradient(180deg,#19c3aa,var(--upah)); animation-delay:.58s; }
+  @keyframes susun { 0% { opacity:0; transform:translateY(-16px) scale(.85); } 20%,68% { opacity:1; transform:none; } 90%,100% { opacity:0; transform:none; } }
+  @keyframes ldMasuk { from { opacity:0; } to { opacity:1; } }
+
   /* Navigasi kaca (segmented) */
   nav {
     display:flex; gap:2px; padding:6px; margin:6px auto 0; overflow-x:auto; position:sticky; top:0; z-index:10;
@@ -373,6 +389,8 @@
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="ld-kotak"><div class="bata"><i></i><i></i><i></i><i></i></div><div class="ld-teks">Membuka aplikasi…</div></div></div>
+<div id="loader" role="status" aria-live="polite"><div class="ld-kotak"><div class="bata"><i></i><i></i><i></i><i></i></div><div class="ld-teks" id="ldTeks">Memuat…</div></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-chart" viewBox="0 0 24 24"><rect x="4" y="12" width="4" height="8" rx="1" fill="currentColor"/><rect x="10" y="6" width="4" height="14" rx="1" fill="currentColor"/><rect x="16" y="9" width="4" height="11" rx="1" fill="currentColor"/></symbol>
   <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
@@ -385,7 +403,7 @@
   <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></g></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></g></symbol>
 </svg>
-<header><span class="brand"><svg class="ic"><use href="#i-helm"/></svg><span class="judul">Biaya Pembangunan Kontrakan<small id="periode">Tana Paser</small><small id="hdrMeta" class="hmeta"></small></span></span><span class="ver">versi 15</span></header>
+<header><span class="brand"><svg class="ic"><use href="#i-helm"/></svg><span class="judul">Biaya Pembangunan Kontrakan<small id="periode">Tana Paser</small><small id="hdrMeta" class="hmeta"></small></span></span><span class="ver">versi 16</span></header>
 <nav id="nav">
   <button data-t="rekap" class="on"><svg class="ic"><use href="#i-chart"/></svg>Rekap</button>
   <button data-t="nota"><svg class="ic" style="color:var(--mat)"><use href="#i-receipt"/></svg>Nota</button>
@@ -957,7 +975,8 @@ $('btnKamera').onclick = () => $('kamera').click();
 $('file').onchange = $('kamera').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   cur = {}; $('formNota').style.display = 'none';
-  const langkah = t => { $('status').innerHTML = `<div class="msg info">${esc(t)}</div>`; };
+  const L = muat('Menyiapkan foto…');
+  const langkah = t => { $('status').innerHTML = `<div class="msg info">${esc(t)}</div>`; L.teks(t); };
   langkah('Menyiapkan foto…');
   try {
     const p = await siapkan(f);
@@ -974,7 +993,7 @@ $('file').onchange = $('kamera').onchange = async e => {
     }
     bukaForm(d, '2. Periksa & koreksi isi nota');
   } catch (err) { $('status').innerHTML = `<div class="msg bad">${esc(err.message)}</div>`; }
-  e.target.value = '';
+  L.stop(); e.target.value = '';
 };
 $('btnManual').onclick = () => { cur = {}; tampilBukti(null); $('status').innerHTML = ''; bukaForm({}, 'Isi nota manual'); };
 $('btnBatal').onclick = () => { cur = {}; $('formNota').style.display = 'none'; tampilBukti(null); $('status').innerHTML = ''; };
@@ -1218,15 +1237,15 @@ async function bagikan(blob, nama) {
   setTimeout(() => URL.revokeObjectURL(a.href), 15000);
 }
 $('btnEkspor').onclick = async () => {
-  $('bMsg').innerHTML = '<div class="msg info">Menyiapkan cadangan…</div>';
+  $('bMsg').innerHTML = '<div class="msg info">Menyiapkan cadangan…</div>'; const L = muat('Menyiapkan cadangan…');
   try {
     const files = await DB.all('file');
     const data = { versi: 4, catatan: await DB.allX('catatan'), progress: await DB.allX('progress'), tanggal: new Date().toISOString(), nota: await DB.allX('nota'), item: await DB.allX('item'), upah: await DB.allX('upah'), log: await DB.all('log'),
       file: await Promise.all(files.map(async f => ({ id: f.id, mime: f.mime, name: f.name, data: await b64(f.blob), thumb: f.thumb ? await b64(f.thumb) : null }))),
       pengaturan: { kategori: SET.kategori, anggaran: SET.anggaran, aliasToko: SET.aliasToko, aliasBarang: SET.aliasBarang, pisahToko: SET.pisahToko, pisahBarang: SET.pisahBarang } };
-    $('bMsg').innerHTML = '';
+    $('bMsg').innerHTML = ''; L.stop();
     sentuh('lastBackup'); dialogFile(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'cadangan-kontrakan-' + hariIni() + '.json', 'Cadangan siap');
-  } catch (e) { $('bMsg').innerHTML = `<div class="msg bad">${esc(e.message)}</div>`; }
+  } catch (e) { L.stop(); $('bMsg').innerHTML = `<div class="msg bad">${esc(e.message)}</div>`; }
 };
 const csvCell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
 const csv = rows => '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
@@ -1953,7 +1972,7 @@ $('pgPrev').onclick = e => {
 };
 $('pgFile').onchange = async e => {
   const files = Array.from(e.target.files); if (!files.length) return;
-  $('pgMsg').innerHTML = '<span class="muted">Memproses foto…</span>';
+  $('pgMsg').innerHTML = '<span class="muted">Memproses foto…</span>'; const L = muat('Memproses foto…');
   try {
     for (const f of files) {
       const blob = await kecilkan(f, 1600, 0.8), thumb = await kecilkan(blob, 360, 0.7);
@@ -1961,7 +1980,7 @@ $('pgFile').onchange = async e => {
     }
     renderPrev(); $('pgMsg').innerHTML = '';
   } catch (err) { $('pgMsg').innerHTML = `<span style="color:var(--bad)">${esc(err.message)}</span>`; }
-  e.target.value = '';
+  L.stop(); e.target.value = '';
 };
 $('btnPgBatal').onclick = resetPg;
 $('pgFilter').onchange = () => progres();
@@ -2442,14 +2461,14 @@ async function rekapPDF(rinci, denganDiagram = true) {
   return doc.build();
 }
 $('btnPdf').onclick = async () => {
-  $('btnPdf').disabled = true; $('pdfMsg').textContent = 'Menyusun PDF…';
+  $('btnPdf').disabled = true; $('pdfMsg').textContent = 'Menyusun PDF…'; const L = muat('Menyusun PDF…');
   try {
     await simpanAng();
     const blob = await rekapPDF($('pdfRinci').checked, $('pdfDiagram').checked);
     $('pdfMsg').textContent = '';
     dialogFile(blob, 'rekap-kontrakan-' + hariIni() + '.pdf', 'Rekap PDF siap');
   } catch (e) { $('pdfMsg').innerHTML = `<span style="color:var(--bad)">${esc(e.message)}</span>`; }
-  $('btnPdf').disabled = false;
+  L.stop(); $('btnPdf').disabled = false;
 };
 
 /* ---------- Gambar rumah (banner Rekap + sampul PDF) ---------- */
@@ -2639,13 +2658,24 @@ async function perbaruiPeriode() {
   $('periode').textContent = 'Tana Paser · ' + (lama > 1 ? bln(a) + ' – ' + bln(z) + ' (' + lama + ' bulan)' : bln(a));
 }
 
+/* ---------- Animasi memuat (muncul hanya jika proses > 0,25 detik) ---------- */
+const LD = { n: 0, timer: null, guard: null };
+function sembunyiMuat() { clearTimeout(LD.timer); LD.timer = null; clearTimeout(LD.guard); $('loader').classList.remove('on'); }
+function muat(teks) {
+  LD.n++; $('ldTeks').textContent = teks || 'Memuat…';
+  if (!LD.timer && !$('loader').classList.contains('on')) LD.timer = setTimeout(() => { LD.timer = null; $('loader').classList.add('on'); }, 250);
+  clearTimeout(LD.guard); LD.guard = setTimeout(() => { LD.n = 0; sembunyiMuat(); }, 90000);
+  let selesai = false;
+  return { teks: t => { $('ldTeks').textContent = t; }, stop: () => { if (selesai) return; selesai = true; if (--LD.n <= 0) { LD.n = 0; sembunyiMuat(); } } };
+}
+
 /* ---------- Waktu pembaruan data & versi aplikasi ---------- */
-const BUILD = '2027-01-01T11:04:00+08:00';
+const BUILD = '2027-01-01T16:01:00+08:00';
 let META = {};
 const fmtWaktu = t => { const d = new Date(t); return isNaN(d) ? '-' : d.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
 function isiMeta() {
   const a = $('hdrMeta'); if (a) a.innerHTML = 'Data diperbarui: <b>' + (META.lastChange ? fmtWaktu(META.lastChange) : 'belum ada data') + '</b><br>Aplikasi diunggah: <b>' + fmtWaktu(BUILD) + '</b>';
-  const b = $('metaInfo'); if (b) b.innerHTML = 'Data terakhir diperbarui: <b>' + (META.lastChange ? fmtWaktu(META.lastChange) : '-') + '</b><br>Cadangan terakhir dibuat: <b>' + (META.lastBackup ? fmtWaktu(META.lastBackup) : 'belum pernah') + '</b><br>Versi aplikasi: 15 · diunggah ' + fmtWaktu(BUILD);
+  const b = $('metaInfo'); if (b) b.innerHTML = 'Data terakhir diperbarui: <b>' + (META.lastChange ? fmtWaktu(META.lastChange) : '-') + '</b><br>Cadangan terakhir dibuat: <b>' + (META.lastBackup ? fmtWaktu(META.lastBackup) : 'belum pernah') + '</b><br>Versi aplikasi: 16 · diunggah ' + fmtWaktu(BUILD);
 }
 async function loadMeta() { const m = await DB.get('kv', 'meta'); META = (m && m.v) || {}; isiMeta(); }
 async function sentuh(k) { META[k || 'lastChange'] = new Date().toISOString(); try { await DB.put('kv', { k: 'meta', v: META }); } catch (_) {} isiMeta(); }
@@ -3060,6 +3090,7 @@ $('btnMic').onclick = () => {
     tampilCuaca(); muatCuaca(); perbaruiPeriode();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   } catch (e) { document.querySelector('main').innerHTML = `<div class="msg bad">Penyimpanan lokal tidak bisa dibuka: ${esc(e.message)}. Jangan gunakan Mode Pribadi (Private Browsing).</div>`; }
+  const sp = $('splash'); if (sp) { sp.classList.add('pergi'); setTimeout(() => sp.remove(), 400); }
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
