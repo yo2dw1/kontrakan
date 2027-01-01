@@ -64,6 +64,12 @@
     background:rgba(120,120,128,.14); padding:4px 10px; border-radius:999px; margin-bottom:4px;
   }
 
+  header .judul small.hmeta { margin-top:2px; font-size:11.5px; font-weight:450; line-height:1.35; }
+  #btnMic { display:inline-flex; align-items:center; gap:6px; font-size:17px; padding:14px 22px; }
+  #btnMic.mic-on { background:var(--bad); animation:pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(215,0,21,.5); } 50% { box-shadow:0 0 0 10px rgba(215,0,21,0); } }
+  #ctTeks { min-height:130px; margin-top:8px; font-size:17px; }
+
   /* Navigasi kaca (segmented) */
   nav {
     display:flex; gap:2px; padding:6px; margin:6px auto 0; overflow-x:auto; position:sticky; top:0; z-index:10;
@@ -377,12 +383,14 @@
   <symbol id="i-compare" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V5M7 5L4 8M7 5l3 3"/><path d="M17 4v15M17 19l-3-3M17 19l3-3"/></g></symbol>
   <symbol id="i-audit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></g></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></g></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></g></symbol>
 </svg>
-<header><span class="brand"><svg class="ic"><use href="#i-helm"/></svg><span class="judul">Biaya Pembangunan Kontrakan<small id="periode">Tana Paser</small></span></span><span class="ver">versi 14</span></header>
+<header><span class="brand"><svg class="ic"><use href="#i-helm"/></svg><span class="judul">Biaya Pembangunan Kontrakan<small id="periode">Tana Paser</small><small id="hdrMeta" class="hmeta"></small></span></span><span class="ver">versi 15</span></header>
 <nav id="nav">
   <button data-t="rekap" class="on"><svg class="ic"><use href="#i-chart"/></svg>Rekap</button>
   <button data-t="nota"><svg class="ic" style="color:var(--mat)"><use href="#i-receipt"/></svg>Nota</button>
   <button data-t="upah"><svg class="ic" style="color:var(--upah)"><use href="#i-helm"/></svg>Upah</button>
+  <button data-t="catatan"><svg class="ic" style="color:var(--upah)"><use href="#i-mic"/></svg>Catatan</button>
   <button data-t="progres"><svg class="ic" style="color:var(--b)"><use href="#i-build"/></svg>Progres</button>
   <button data-t="riwayat"><svg class="ic"><use href="#i-list"/></svg>Riwayat</button>
   <button data-t="bandingkan"><svg class="ic"><use href="#i-compare"/></svg>Bandingkan</button>
@@ -505,6 +513,32 @@
   <div class="card scroll" id="rwBox"></div>
 </section>
 
+<!-- CATATAN -->
+<section id="catatan">
+  <div class="card prog">
+    <svg class="ic sm" style="color:var(--b)"><use href="#i-mic"/></svg><b>Catatan suara</b>
+    <p class="muted">Ucapkan pembelian atau upah dengan bahasa sehari-hari. Aplikasi memisahkan barang, jumlah, harga, toko, tanggal, dan kategori, lalu menaruhnya ke form Nota atau Upah untuk Anda periksa. Jika ada yang tidak jelas, aplikasi bertanya.</p>
+    <div id="ctInfo"></div>
+    <div class="row"><button class="btn" id="btnMic"><svg class="ic"><use href="#i-mic"/></svg><span> Mulai bicara</span></button></div>
+    <div class="muted" id="ctLive" style="min-height:18px;margin-top:6px"></div>
+    <textarea id="ctTeks" placeholder="Bicara di sini, atau ketuk kotak ini lalu tekan ikon mikrofon di keyboard iPad (Dikte)…"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" id="btnCtAnalisis">Analisis catatan</button><button class="btn sec" id="btnCtSimpan">Simpan catatan</button><button class="btn sec" id="btnCtBersih">Kosongkan</button></div>
+    <div id="ctMsg"></div>
+    <details style="margin-top:12px"><summary style="cursor:pointer;color:var(--b);font-weight:600">Contoh kalimat &amp; tips agar terbaca jelas</summary>
+      <ul class="muted" style="line-height:1.7;padding-left:20px">
+        <li><i>“Beli semen 10 sak harga 65 ribu di Toko Jaya untuk pondasi”</i></li>
+        <li><i>“Kemarin beli pasir 2 kubik harga 300 ribu dan batu bata 1000 buah harga 800 per buah di TB Maju untuk dinding”</i></li>
+        <li><i>“Upah Pak Budi pasang bata 5 hari 150 ribu per hari untuk dinding”</i></li>
+        <li>Sebut selalu: <b>barang, jumlah + satuan, harga</b> (katakan “per sak” atau “total”), <b>toko</b>, dan <b>untuk bagian apa</b>.</li>
+        <li>Tanggal: “hari ini”, “kemarin”, “3 hari lalu”, atau “tanggal 15 desember”.</li>
+        <li>Bicara pelan dan jelas di tempat tenang. Setelah selesai, periksa tulisan di kotak sebelum menekan Analisis.</li>
+        <li>Mikrofon di keyboard iPad bisa bekerja offline jika paket Dikte Bahasa Indonesia sudah terunduh (Pengaturan iPad &rarr; Umum &rarr; Papan Ketik &rarr; Dikte).</li>
+      </ul></details>
+  </div>
+  <div id="ctHasil"></div>
+  <div class="card"><b>Riwayat catatan</b><div id="ctList"></div></div>
+</section>
+
 <!-- PROGRES -->
 <section id="progres">
   <div class="card cuaca"></div>
@@ -605,6 +639,7 @@
     </div>
     <p><label>Pulihkan dari cadangan (JSON)</label><input type="file" id="fImpor" accept=".json,application/json"></p>
     <div id="bMsg"></div>
+    <p class="muted" id="metaInfo"></p>
     <p class="muted" id="storInfo"></p>
   </div>
 </section>
@@ -645,8 +680,8 @@ const DB = {
   db: null,
   async open() {
     this.db = await new Promise((ok, no) => {
-      const r = indexedDB.open('kontrakan', 3);
-      r.onupgradeneeded = () => { ['nota','item','upah','file','kv','log','progress'].forEach(s => { if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: s === 'kv' ? 'k' : 'id' }); }); };
+      const r = indexedDB.open('kontrakan', 4);
+      r.onupgradeneeded = () => { ['nota','item','upah','file','kv','log','progress','catatan'].forEach(s => { if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: s === 'kv' ? 'k' : 'id' }); }); };
       r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
     });
   },
@@ -682,7 +717,7 @@ function tab(t) {
   document.querySelectorAll('section').forEach(s => { s.classList.remove('dari-kiri', 'dari-kanan'); if (s.id === t) s.classList.add(arah); });
   document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x.dataset.t === t));
   document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === t));
-  if (t === 'rekap') rekap(); if (t === 'riwayat') riwayat(); if (t === 'set') isiSet(); if (t === 'bandingkan') bandingkan(); if (t === 'audit') audit(); if (t === 'nota') isiDatalist(); if (t === 'progres') progres();
+  if (t === 'rekap') rekap(); if (t === 'riwayat') riwayat(); if (t === 'set') isiSet(); if (t === 'bandingkan') bandingkan(); if (t === 'audit') audit(); if (t === 'nota') isiDatalist(); if (t === 'progres') progres(); if (t === 'catatan') ctDaftar(); if (t === 'set') isiMeta();
   window.scrollTo(0, 0);
   geserPil();
   perbaruiPeriode();
@@ -1186,11 +1221,11 @@ $('btnEkspor').onclick = async () => {
   $('bMsg').innerHTML = '<div class="msg info">Menyiapkan cadangan…</div>';
   try {
     const files = await DB.all('file');
-    const data = { versi: 3, progress: await DB.allX('progress'), tanggal: new Date().toISOString(), nota: await DB.allX('nota'), item: await DB.allX('item'), upah: await DB.allX('upah'), log: await DB.all('log'),
+    const data = { versi: 4, catatan: await DB.allX('catatan'), progress: await DB.allX('progress'), tanggal: new Date().toISOString(), nota: await DB.allX('nota'), item: await DB.allX('item'), upah: await DB.allX('upah'), log: await DB.all('log'),
       file: await Promise.all(files.map(async f => ({ id: f.id, mime: f.mime, name: f.name, data: await b64(f.blob), thumb: f.thumb ? await b64(f.thumb) : null }))),
       pengaturan: { kategori: SET.kategori, anggaran: SET.anggaran, aliasToko: SET.aliasToko, aliasBarang: SET.aliasBarang, pisahToko: SET.pisahToko, pisahBarang: SET.pisahBarang } };
     $('bMsg').innerHTML = '';
-    dialogFile(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'cadangan-kontrakan-' + hariIni() + '.json', 'Cadangan siap');
+    sentuh('lastBackup'); dialogFile(new Blob([JSON.stringify(data)], { type: 'application/json' }), 'cadangan-kontrakan-' + hariIni() + '.json', 'Cadangan siap');
   } catch (e) { $('bMsg').innerHTML = `<div class="msg bad">${esc(e.message)}</div>`; }
 };
 const csvCell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
@@ -1214,8 +1249,9 @@ $('fImpor').onchange = async e => {
     if (!d.nota || !d.item || !d.upah) throw new Error('Berkas bukan cadangan aplikasi ini.');
     if (!confirm('Ganti SEMUA data di iPad ini dengan isi cadangan?')) { e.target.value = ''; return; }
     const blobOf = x => { const bin = atob(x.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: x.mime }); };
-    const [oN, oI, oU, oF, oL, oP] = await Promise.all(['nota', 'item', 'upah', 'file', 'log', 'progress'].map(x => DB.allX(x)));
-    await DB.multi(['nota', 'item', 'upah', 'file', 'log', 'progress'], (N, I, U, F, L, P) => {
+    const [oN, oI, oU, oF, oL, oP, oC] = await Promise.all(['nota', 'item', 'upah', 'file', 'log', 'progress', 'catatan'].map(x => DB.allX(x)));
+    await DB.multi(['nota', 'item', 'upah', 'file', 'log', 'progress', 'catatan'], (N, I, U, F, L, P, C) => {
+      oC.forEach(x => C.delete(x.id)); (d.catatan || []).forEach(x => C.put(x));
       oN.forEach(x => N.delete(x.id)); oI.forEach(x => I.delete(x.id)); oU.forEach(x => U.delete(x.id)); oF.forEach(x => F.delete(x.id)); oL.forEach(x => L.delete(x.id)); oP.forEach(x => P.delete(x.id));
       d.nota.forEach(x => N.put(x)); d.item.forEach(x => I.put(x)); d.upah.forEach(x => U.put(x)); (d.log || []).forEach(x => L.put(x)); (d.progress || []).forEach(x => P.put(x));
       (d.file || []).forEach(x => F.put({ id: x.id, mime: x.mime, name: x.name, blob: blobOf(x), thumb: x.thumb ? blobOf({ data: x.thumb, mime: 'image/jpeg' }) : undefined }));
@@ -1226,7 +1262,7 @@ $('fImpor').onchange = async e => {
       SET.pisahToko = d.pengaturan.pisahToko || SET.pisahToko || []; SET.pisahBarang = d.pengaturan.pisahBarang || SET.pisahBarang || [];
       await saveSet();
     }
-    $('bMsg').innerHTML = '<div class="msg ok">Data berhasil dipulihkan ✓</div>'; isiSet(); $('uKat').innerHTML = optKat();
+    sentuh(); $('bMsg').innerHTML = '<div class="msg ok">Data berhasil dipulihkan ✓</div>'; isiSet(); $('uKat').innerHTML = optKat();
   } catch (err) { $('bMsg').innerHTML = `<div class="msg bad">${esc(err.message)}</div>`; }
   e.target.value = '';
 };
@@ -1576,6 +1612,7 @@ async function catat(aksi, jenis, ref, ringkas, sebelum, sesudah) {
   perbaruiPeriode();
   toast({ tambah: '✓ Tersimpan', ubah: '✓ Perubahan disimpan', hapus: '🗑 Dipindahkan ke Sampah' }[aksi] || '✓ Selesai');
   try { await DB.put('log', { id: uid('l'), waktu: new Date().toISOString(), aksi, jenis, ref, ringkas, sebelum: sebelum || null, sesudah: sesudah || null }); } catch (_) { /* log bersifat tambahan */ }
+  sentuh();
 }
 async function isiDatalist() {
   const [n, i] = await Promise.all([DB.all('nota'), DB.all('item')]);
@@ -2602,10 +2639,423 @@ async function perbaruiPeriode() {
   $('periode').textContent = 'Tana Paser · ' + (lama > 1 ? bln(a) + ' – ' + bln(z) + ' (' + lama + ' bulan)' : bln(a));
 }
 
+/* ---------- Waktu pembaruan data & versi aplikasi ---------- */
+const BUILD = '2027-01-01T11:04:00+08:00';
+let META = {};
+const fmtWaktu = t => { const d = new Date(t); return isNaN(d) ? '-' : d.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+function isiMeta() {
+  const a = $('hdrMeta'); if (a) a.innerHTML = 'Data diperbarui: <b>' + (META.lastChange ? fmtWaktu(META.lastChange) : 'belum ada data') + '</b><br>Aplikasi diunggah: <b>' + fmtWaktu(BUILD) + '</b>';
+  const b = $('metaInfo'); if (b) b.innerHTML = 'Data terakhir diperbarui: <b>' + (META.lastChange ? fmtWaktu(META.lastChange) : '-') + '</b><br>Cadangan terakhir dibuat: <b>' + (META.lastBackup ? fmtWaktu(META.lastBackup) : 'belum pernah') + '</b><br>Versi aplikasi: 15 · diunggah ' + fmtWaktu(BUILD);
+}
+async function loadMeta() { const m = await DB.get('kv', 'meta'); META = (m && m.v) || {}; isiMeta(); }
+async function sentuh(k) { META[k || 'lastChange'] = new Date().toISOString(); try { await DB.put('kv', { k: 'meta', v: META }); } catch (_) {} isiMeta(); }
+
+/*PARSER-START*/
+const NW = { nol:0,satu:1,dua:2,tiga:3,empat:4,lima:5,enam:6,tujuh:7,delapan:8,sembilan:9 };
+const NW_LAIN = new Set(['sepuluh','sebelas','belas','puluh','ratus','seratus','ribu','seribu','juta','sejuta','miliar','milyar','setengah']);
+const SKALA_KATA = { ribu:1e3, rb:1e3, k:1e3, juta:1e6, jt:1e6, miliar:1e9, milyar:1e9 };
+const SLANG_UANG = { seceng:1000, noceng:2000, goceng:5000, ceban:10000, goban:50000 };
+const SIZE_KATA = new Set(['mm','cm','inci','inch']);
+const SATUAN = { sak:'sak', zak:'sak', kg:'kg', kilo:'kg', kilogram:'kg', gram:'gram', ons:'ons', ton:'ton', kubik:'m³', m3:'m³', meter:'m', m:'m', m2:'m²', buah:'buah', biji:'buah', pcs:'pcs', lembar:'lembar', batang:'batang', btg:'batang', dus:'dus', kotak:'kotak', karung:'karung', ember:'ember', kaleng:'kaleng', liter:'liter', lt:'liter', galon:'galon', roll:'roll', gulung:'roll', set:'set', unit:'unit', truk:'truk', pickup:'pickup', rit:'rit', ikat:'ikat', bungkus:'bungkus', pak:'pak', box:'box', lusin:'lusin', kodi:'kodi', kantong:'kantong', botol:'botol', tabung:'tabung', keping:'keping', paket:'paket', kali:'kali' };
+const KATA_KAT = [
+  ['Persiapan & Lahan', 'lahan urug tanah pembersihan bedeng patok bouwplank galian'],
+  ['Pondasi', 'pondasi sloof footplat batu kali cakar ayam'],
+  ['Dinding & Plester', 'bata batako hebel plester acian aci dinding'],
+  ['Lantai & Keramik', 'keramik granit lantai tegel nat'],
+  ['Atap', 'atap genteng reng usuk spandek galvalum nok lisplang plafon gypsum baja ringan'],
+  ['Pintu & Jendela', 'pintu jendela kusen engsel kunci kaca handle'],
+  ['Listrik', 'kabel listrik saklar mcb lampu fitting'],
+  ['Plumbing & Sanitasi', 'pipa pvc paralon kloset closet kran keran septic septik wastafel toren sanitasi plumbing'],
+  ['Cat & Finishing', 'cat kuas roller plamir dempul amplas finishing thinner']
+];
+const FILLER = new Set('harga seharga rp per masing satuan satuannya tiap setiap total totalnya semuanya seluruhnya jadi habis sebesar menjadi bayar membayar beli membeli belanja pembelian sebanyak di dari untuk buat dengan yang itu tadi ya nih oke ok sama saya aku kami nya adalah ada lagi tolong catat'.split(' '));
+const BULAN = { januari:1,februari:2,maret:3,april:4,mei:5,juni:6,juli:7,agustus:8,september:9,oktober:10,november:11,desember:12,jan:1,feb:2,mar:3,apr:4,jun:6,jul:7,agu:8,agt:8,sep:9,okt:10,nov:11,des:12 };
+const NUMR = '\\b(\\d+(?:\\.\\d+)?)(?![\\da-z.])';
+const kap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+const isNW = w => Object.prototype.hasOwnProperty.call(NW, w) || NW_LAIN.has(w);
+
+function kataKeAngka(ws) {
+  let total = 0, grp = 0, cur = 0;
+  for (const w of ws) {
+    if (Object.prototype.hasOwnProperty.call(NW, w)) cur += NW[w];
+    else if (w === 'sepuluh') cur += 10; else if (w === 'sebelas') cur += 11; else if (w === 'belas') cur += 10;
+    else if (w === 'puluh') cur = (cur || 1) * 10;
+    else if (w === 'seratus') grp += 100;
+    else if (w === 'ratus') { grp += (cur || 1) * 100; cur = 0; }
+    else if (w === 'seribu') total += 1000;
+    else if (w === 'ribu') { total += ((grp + cur) || 1) * 1000; grp = cur = 0; }
+    else if (w === 'sejuta') total += 1e6;
+    else if (w === 'juta') { total += ((grp + cur) || 1) * 1e6; grp = cur = 0; }
+    else if (w === 'miliar' || w === 'milyar') { total += ((grp + cur) || 1) * 1e9; grp = cur = 0; }
+    else if (w === 'setengah') cur += 0.5;
+  }
+  return total + grp + cur;
+}
+function angkaDigit(s) {
+  if (/^\d{1,3}([.,]\d{3})+$/.test(s)) return parseFloat(s.replace(/[.,]/g, ''));
+  return parseFloat(s.replace(',', '.'));
+}
+function ratakan(teks) {
+  const t = String(teks).toLowerCase().replace(/\brp\.?\s*(?=\d)/g, '').replace(/meter\s+persegi/g, 'm2').replace(/meter\s+kubik/g, 'm3').replace(/rupiah/g, ' ');
+  const tok = t.match(/\d+x\d+(?:x\d+)?|\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?|[a-z]+\d?|[^\s]/g) || [];
+  const out = []; let i = 0, lastSk = 0, lastIdx = -1;
+  while (i < tok.length) {
+    const w = tok[i];
+    if (/^\d+x\d/.test(w)) { out.push(w); i++; }
+    else if (/^\d/.test(w)) {
+      let v = angkaDigit(w); const n = tok[i + 1]; let sk = 0;
+      if (n && SKALA_KATA[n]) { sk = SKALA_KATA[n]; v *= sk; i += 2; } else i++;
+      if (sk && lastSk > sk && out.length && out.length - 1 === lastIdx) { out[lastIdx] = String(+out[lastIdx] + v); lastSk = sk; }
+      else { out.push(String(+v.toFixed(4))); if (sk) { lastSk = sk; lastIdx = out.length - 1; } else lastSk = 0; }
+    } else if (isNW(w)) {
+      const run = []; while (i < tok.length && isNW(tok[i])) run.push(tok[i++]);
+      out.push(String(kataKeAngka(run)));
+    } else if (SLANG_UANG[w]) { out.push(String(SLANG_UANG[w])); i++; }
+    else if (/^[,;.!?:]$/.test(w)) { out.push('|'); i++; }
+    else if (/^[a-z]/.test(w)) {
+      if (SIZE_KATA.has(w) && out.length && /^\d+(\.\d+)?$/.test(out[out.length - 1])) out[out.length - 1] += w; else out.push(w);
+      i++;
+    } else i++;
+  }
+  return out.join(' ').replace(/(\|\s*)+/g, '| ');
+}
+function tebakKat(teks) {
+  const t = ' ' + String(teks).toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ';
+  for (const [k, kata] of KATA_KAT) if (SET.kategori.indexOf(k) > -1 && kata.split(' ').some(x => t.indexOf(' ' + x + ' ') > -1)) return k;
+  for (const k of SET.kategori) {
+    const ws = k.toLowerCase().split(/[^a-z]+/).filter(x => x.length >= 4 && ['lain', 'lainnya'].indexOf(x) < 0);
+    if (ws.some(x => t.indexOf(' ' + x + ' ') > -1)) return k;
+  }
+  return '';
+}
+function ambilTanggal(t) {
+  const base = new Date(hariIni() + 'T12:00:00');
+  const fmt = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const geser = n => { const d = new Date(base); d.setDate(d.getDate() - n); return fmt(d); };
+  const KW = { satu:1, dua:2, tiga:3, empat:4, lima:5, enam:6, tujuh:7 };
+  let m;
+  if ((m = t.match(/\b(?:kemarin lusa|lusa kemarin)\b/))) return { tgl: geser(2), sisa: t.replace(m[0], ' ') };
+  if ((m = t.match(/\bkemarin\b/))) return { tgl: geser(1), sisa: t.replace(m[0], ' ') };
+  if ((m = t.match(/\b(\d{1,2}|satu|dua|tiga|empat|lima|enam|tujuh)\s+hari\s+(?:yang\s+)?lalu\b/))) return { tgl: geser(KW[m[1]] || parseInt(m[1], 10)), sisa: t.replace(m[0], ' ') };
+  if ((m = t.match(/\bhari ini\b/))) return { tgl: fmt(base), sisa: t.replace(m[0], ' ') };
+  const bln = Object.keys(BULAN).join('|');
+  let d, mo, y;
+  if ((m = t.match(new RegExp('\\b(?:tanggal|tgl)\\s+(\\d{1,2})(?:\\s+(?:bulan\\s+)?(' + bln + '))?(?:\\s+(\\d{4}))?\\b')))) { d = +m[1]; mo = m[2] ? BULAN[m[2]] : 0; y = m[3] ? +m[3] : 0; }
+  else if ((m = t.match(new RegExp('\\b(\\d{1,2})\\s+(' + bln + ')(?:\\s+(\\d{4}))?\\b')))) { d = +m[1]; mo = BULAN[m[2]]; y = m[3] ? +m[3] : 0; }
+  if (m && d >= 1 && d <= 31) {
+    let yy = y || base.getFullYear(), mm = mo || (base.getMonth() + 1);
+    if (!mo && d > base.getDate()) { mm--; if (mm < 1) { mm = 12; yy--; } }
+    const dt = new Date(yy, mm - 1, d, 12);
+    if (dt.getMonth() === mm - 1) return { tgl: fmt(dt), sisa: t.replace(m[0], ' ') };
+  }
+  return { tgl: '', sisa: t };
+}
+function ambilToko(t) {
+  const STOP = '(?=\\s+(?:harga|seharga|dengan|total|untuk|buat|tanggal|kemarin|lalu|terus|kemudian|selanjutnya|dan|jadi|sebesar|per|masing|beli|membeli|belanja|upah|bayar|gaji)\\b|\\s+\\d|\\s*[,.;!?]|\\s*$)';
+  const m = t.match(new RegExp("\\b((?:toko|tb|ud|cv|pt|warung|depot|kios|agen|gudang)(?:\\s+[a-z0-9']+){1,4}?)" + STOP));
+  if (!m) return { toko: '', sisa: t };
+  const nama = m[1].split(' ').map(w => /^(tb|ud|cv|pt)$/.test(w) ? w.toUpperCase() : kap(w)).join(' ');
+  return { toko: nama, sisa: t.replace(m[0], ' ') };
+}
+function ambilKategori(s) {
+  const m = s.match(/\b(?:untuk|buat|kategori|tahap|bagian)\s+((?:(?!harga\b|seharga\b|total\b|per\b|dengan\b|masing\b|jadi\b)[a-z]+\s+){1,3})/);
+  if (!m) return { s, kategori: '', catatan: '' };
+  let ws = m[1].trim().split(/\s+/);
+  if (ws.length > 1 && tebakKat(ws[0])) ws = [ws[0]];
+  const sisa = m[1].trim().split(/\s+/).slice(ws.length).join(' ');
+  return { s: s.replace(m[0], ' ' + sisa + ' '), kategori: tebakKat(ws.join(' ')), catatan: 'untuk ' + ws.join(' ') };
+}
+function pecahSegmen(n) {
+  const re = /\b(bayar upah|bayar tukang|ongkos tukang|upah|gaji|membeli|beli|belanja|pembelian)\b/g;
+  const pos = []; let m; while ((m = re.exec(n))) pos.push({ i: m.index, k: m[1] });
+  const segs = [], tipeIsi = x => /\b(tukang|hari|upah|mandor|kuli|harian|borongan)\b/.test(x) ? 'u' : 'm';
+  const pre = (pos.length ? n.slice(0, pos[0].i) : n).trim();
+  if (pre.replace(/\|/g, '').trim()) segs.push({ tipe: tipeIsi(pre), teks: pre, marker: false });
+  pos.forEach((p, k) => {
+    const teks = n.slice(p.i, k + 1 < pos.length ? pos[k + 1].i : n.length).trim();
+    segs.push({ tipe: /upah|gaji|tukang/.test(p.k) ? 'u' : 'm', teks, marker: true });
+  });
+  return segs;
+}
+function ambilHarga(s, e, upah) {
+  let m, satPer = '';
+  const cueT = new RegExp('\\b(?:total(?:nya)?|semuanya|seluruhnya|jadi|habis|sebesar|menjadi|bayar|membayar' + (upah ? '|borongan' : '') + ')\\s+(?:harga\\s+)?' + NUMR);
+  let total = 0;
+  if ((m = s.match(cueT))) { total = +m[1]; s = s.replace(m[0], ' '); }
+  let satuan = 0;
+  const cueU = upah ? '\\b(?:per\\s*hari|sehari|harian|per\\s*orang|tarif(?:nya)?|upahnya|harga(?:nya)?|seharga|@|masing\\s*masing)'
+    : '(?:\\bharga(?:nya)?(?:\\s+satuan)?|\\bseharga|@|\\bmasing\\s*masing|\\bsatuannya)';
+  if ((m = s.match(new RegExp(cueU + '\\s*(?:(?:per|tiap|setiap)\\s+([a-z0-9]+)\\s*)?' + NUMR)))) { satuan = +m[2]; satPer = m[1] || ''; s = s.replace(m[0], ' '); }
+  else if ((m = s.match(new RegExp('\\b(?:per|tiap|setiap)\\s+([a-z0-9]+)\\s*' + NUMR)))) { satuan = +m[2]; satPer = m[1]; s = s.replace(m[0], ' '); }
+  else if ((m = s.match(new RegExp(NUMR + '\\s*(?:per\\s*|tiap\\s+|setiap\\s+|/\\s*)(hari|orang|[a-z0-9]+)\\b')))) { satuan = +m[1]; satPer = m[2]; s = s.replace(m[0], ' '); }
+  return { s, total, satuan, satPer };
+}
+function uraiBarang(c) {
+  let s = ' ' + c.replace(/\|/g, ' ') + ' ';
+  const e = { tipe: 'm', nama: '', jumlah: null, satuan: '', harga: 0, mode: '', kategori: '', catatan: '' };
+  const k = ambilKategori(s); s = k.s; e.kategori = k.kategori; e.catatan = k.catatan;
+  const h = ambilHarga(s, e, false); s = h.s;
+  let m;
+  const rq = new RegExp(NUMR + '\\s*(' + Object.keys(SATUAN).join('|') + ')\\b');
+  if ((m = s.match(rq))) { e.jumlah = +m[1]; e.satuan = SATUAN[m[2]]; s = s.replace(m[0], ' '); }
+  if (!e.satuan && h.satPer && SATUAN[h.satPer]) e.satuan = SATUAN[h.satPer];
+  const rest = [...s.matchAll(new RegExp(NUMR, 'g'))].map(x => ({ v: +x[1], t: x[0] }));
+  const pakai = v => { const r = rest.find(x => x.v === v); if (r) s = s.replace(new RegExp('\\b' + r.t.replace('.', '\\.') + '(?![\\da-z.])'), ' '); };
+  if (h.satuan) { e.harga = h.satuan; e.mode = 'satuan'; }
+  else if (h.total) { e.harga = h.total; e.mode = 'total'; }
+  else if (rest.length) {
+    const mx = Math.max(...rest.map(x => x.v)); e.harga = mx; pakai(mx);
+    if (e.jumlah == null && rest.length > 1) { const mn = Math.min(...rest.map(x => x.v)); if (mn !== mx) { e.jumlah = mn; pakai(mn); } }
+    e.mode = (e.jumlah && e.jumlah > 1) ? '?' : 'satuan';
+  }
+  e.nama = kap(s.replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w && !FILLER.has(w) && !SKALA_KATA[w]).join(' '));
+  if (!e.kategori) e.kategori = tebakKat(e.nama);
+  return e;
+}
+function uraiUpah(c) {
+  let s = ' ' + c.replace(/\|/g, ' ') + ' ';
+  const e = { tipe: 'u', nama: '', pekerjaan: '', qty: null, tarif: 0, mode: '', kategori: '', catatan: '' };
+  s = s.replace(/\b(?:bayar\s+upah|upah|gaji|ongkos|membayar|bayar(?=\s+tukang))\b/g, ' ');
+  const k = ambilKategori(s); s = k.s; e.kategori = k.kategori; e.catatan = k.catatan;
+  let m;
+  if ((m = s.match(/\b(pak|bapak|bu|ibu|mas|mang|kang|bang|om|mbak|cak)\s+([a-z]+)\b/))) { e.nama = kap(m[1]) + ' ' + kap(m[2]); s = s.replace(m[0], ' '); }
+  else if ((m = s.match(/\btukang\s+([a-z]+)\b/)) && !/^(hari|upah)$/.test(m[1])) { e.nama = 'Tukang ' + m[1]; s = s.replace(m[0], ' '); }
+  const h = ambilHarga(s, e, true); s = h.s;
+  if ((m = s.match(new RegExp(NUMR + '\\s*(hari|orang|minggu|bulan|kali|jam)\\b')))) { e.qty = +m[1]; s = s.replace(m[0], ' '); }
+  const rest = [...s.matchAll(new RegExp(NUMR, 'g'))].map(x => ({ v: +x[1], t: x[0] }));
+  const pakai = v => { const r = rest.find(x => x.v === v); if (r) s = s.replace(new RegExp('\\b' + r.t.replace('.', '\\.') + '(?![\\da-z.])'), ' '); };
+  if (/\b(borongan|paket)\b/.test(s) && e.qty == null) e.qty = 1;
+  if (h.satuan) { e.tarif = h.satuan; e.mode = 'satuan'; }
+  else if (h.total) { e.tarif = h.total; e.mode = 'total'; }
+  else if (rest.length) {
+    const mx = Math.max(...rest.map(x => x.v)); e.tarif = mx; pakai(mx);
+    if (e.qty == null && rest.length > 1) { const mn = Math.min(...rest.map(x => x.v)); if (mn !== mx) { e.qty = mn; pakai(mn); } }
+    e.mode = (e.qty && e.qty > 1) ? '?' : 'satuan';
+  }
+  e.pekerjaan = kap(s.replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w && !FILLER.has(w) && !SKALA_KATA[w] && !/^(upah|gaji|tukang|kerja|bekerja|hari|orang|tarif|harian|sehari|borongan|paket|mandor|kuli|ongkos)$/.test(w)).join(' '));
+  if (!e.kategori) e.kategori = tebakKat(e.pekerjaan);
+  return e;
+}
+function gabungChunk(chunks, parse, kosong) {
+  const teks = [];
+  chunks.forEach(ch => {
+    const cue = /^\s*(harga|seharga|total|per|masing|@|jadi|tiap|setiap)\b/.test(ch);
+    if (teks.length && (cue || kosong(parse(ch)))) teks[teks.length - 1] += ' | ' + ch; else teks.push(ch);
+  });
+  return teks.map(parse);
+}
+function uraiCatatan(raw) {
+  let t = ' ' + String(raw).toLowerCase().replace(/\s+/g, ' ') + ' ';
+  const d = ambilTanggal(t); t = d.sisa;
+  const tk = ambilToko(t); t = tk.sisa;
+  const n = ratakan(t), entri = [];
+  pecahSegmen(n).forEach(sg => {
+    const chunks = sg.teks.split(/\||\b(?:dan|lalu|terus|kemudian|serta|selanjutnya|juga)\b/).map(x => x.trim()).filter(Boolean);
+    const es = sg.tipe === 'u' ? gabungChunk(chunks, uraiUpah, e => !e.nama && !e.pekerjaan) : gabungChunk(chunks, uraiBarang, e => !e.nama);
+    const kat = (es.find(e => e.kategori) || {}).kategori || '';
+    es.forEach(e => { if (!e.kategori) e.kategori = kat; if ((e.nama || e.pekerjaan || e.harga || e.tarif) && (sg.marker || e.harga || e.tarif || e.jumlah != null || e.qty != null)) entri.push(e); });
+  });
+  return { tanggal: d.tgl, toko: tk.toko, entri, bersih: n };
+}
+/*PARSER-END*/
+
+/* ---------- Catatan suara ---------- */
+const CT = { hasil: null, id: null, conf: null, rec: null, dengar: false };
+const hargaSat = e => e.mode === 'total' ? (e.harga || 0) / (e.jumlah || 1) : (e.harga || 0);
+const tarifSat = e => e.mode === 'total' ? (e.tarif || 0) / (e.qty || 1) : (e.tarif || 0);
+function peringatan(e) {
+  const w = [];
+  if (e.tipe === 'm') {
+    if (!e.nama) w.push({ q: 1, m: 'Barang apa yang dibeli? Isi nama barangnya.' });
+    if (e.jumlah == null) w.push({ m: 'Jumlah tidak disebut, dianggap 1.' });
+    else if (!e.satuan) w.push({ m: 'Satuan (sak, kg, buah, kubik…) tidak disebut.' });
+    if (!e.harga) w.push({ q: 1, m: 'Berapa harganya? Harga belum terdengar.' });
+    else {
+      if (e.mode === '?') w.push({ q: 1, m: `${rp(e.harga)} itu harga per ${e.satuan || 'satuan'} atau total untuk ${fmtQ(e.jumlah)} ${e.satuan || ''}?`, fix: [['Per satuan', 'mode-satuan'], ['Total', 'mode-total']] });
+      if (e.harga < 500) w.push({ q: 1, m: `${rp(e.harga)} tampaknya terlalu kecil. Maksudnya ${e.harga} ribu?`, fix: [['Ya, ' + e.harga + ' ribu', 'x1000']] });
+      else if (hargaSat(e) * (e.jumlah || 1) > 100e6 && !e.ok) w.push({ q: 1, m: `Total ${rp(hargaSat(e) * (e.jumlah || 1))} sangat besar. Sudah benar?`, fix: [['Sudah benar', 'ok']] });
+    }
+    if (!e.kategori) w.push({ q: 1, m: 'Untuk bagian bangunan apa? Pilih kategori.' });
+  } else {
+    if (!e.nama) w.push({ q: 1, m: 'Siapa nama tukangnya?' });
+    if (e.qty == null) w.push({ m: 'Jumlah hari tidak disebut, dianggap 1.' });
+    if (!e.tarif) w.push({ q: 1, m: 'Berapa upahnya? Nominal belum terdengar.' });
+    else {
+      if (e.mode === '?') w.push({ q: 1, m: `${rp(e.tarif)} itu upah per hari atau total untuk ${fmtQ(e.qty)} hari?`, fix: [['Per hari', 'mode-satuan'], ['Total', 'mode-total']] });
+      if (e.tarif < 5000) w.push({ q: 1, m: `${rp(e.tarif)} tampaknya terlalu kecil. Maksudnya ${e.tarif} ribu?`, fix: [['Ya, ' + e.tarif + ' ribu', 'x1000']] });
+    }
+    if (!e.kategori) w.push({ q: 1, m: 'Pekerjaan ini untuk bagian bangunan apa? Pilih kategori.' });
+  }
+  return w;
+}
+function warnHtml(e, i) {
+  return peringatan(e).map(x => `<div class="msg ${x.q ? 'warn' : 'info'}" style="margin:6px 0">${x.q ? '❓ ' : 'ℹ️ '}${esc(x.m)}` +
+    (x.fix ? ' ' + x.fix.map(f => `<button class="btn sec" style="padding:6px 10px;font-size:13px" data-act="fix" data-i="${i}" data-k="${f[1]}">${esc(f[0])}</button>`).join(' ') : '') + '</div>').join('');
+}
+function kartuEntri(e, i) {
+  const opt = `<option value="">(pilih kategori)</option>` + optKat(e.kategori);
+  const mm = e.mode === '?' ? '<option value="?" selected>(pilih)</option>' : '';
+  if (e.tipe === 'm') return `<div class="card mat" data-i="${i}"><div class="row" style="justify-content:space-between"><span><svg class="ic sm" style="color:var(--mat)"><use href="#i-brick"/></svg><b>Material</b></span><button class="x" data-act="del" data-i="${i}" title="Buang">✕</button></div>
+    <div class="grid" style="margin-top:8px">
+    <div><label>Barang</label><input data-f="nama" value="${esc(e.nama)}"></div>
+    <div><label>Jumlah</label><input data-f="jumlah" type="number" inputmode="decimal" step="any" value="${e.jumlah == null ? '' : e.jumlah}" placeholder="1"></div>
+    <div><label>Satuan</label><input data-f="satuan" value="${esc(e.satuan)}"></div>
+    <div><label>Harga (Rp)</label><input data-f="harga" type="number" inputmode="decimal" step="any" value="${e.harga || ''}"></div>
+    <div><label>Harga itu…</label><select data-f="mode">${mm}<option value="satuan"${e.mode === 'satuan' ? ' selected' : ''}>per satuan</option><option value="total"${e.mode === 'total' ? ' selected' : ''}>total</option></select></div>
+    <div><label>Kategori</label><select data-f="kategori">${opt}</select></div>
+    <div><label>Keterangan</label><input data-f="catatan" value="${esc(e.catatan)}"></div></div>
+    <p class="muted ctsub">Subtotal: <b>${rp(hargaSat(e) * (e.jumlah || 1))}</b></p><div class="warns">${warnHtml(e, i)}</div></div>`;
+  return `<div class="card upah" data-i="${i}"><div class="row" style="justify-content:space-between"><span><svg class="ic sm" style="color:var(--upah)"><use href="#i-helm"/></svg><b>Upah tukang</b></span><button class="x" data-act="del" data-i="${i}" title="Buang">✕</button></div>
+    <div class="grid" style="margin-top:8px">
+    <div><label>Nama tukang</label><input data-f="nama" value="${esc(e.nama)}"></div>
+    <div><label>Pekerjaan</label><input data-f="pekerjaan" value="${esc(e.pekerjaan)}"></div>
+    <div><label>Jumlah hari</label><input data-f="qty" type="number" inputmode="decimal" step="any" value="${e.qty == null ? '' : e.qty}" placeholder="1"></div>
+    <div><label>Upah (Rp)</label><input data-f="tarif" type="number" inputmode="decimal" step="any" value="${e.tarif || ''}"></div>
+    <div><label>Upah itu…</label><select data-f="mode">${mm}<option value="satuan"${e.mode === 'satuan' ? ' selected' : ''}>per hari</option><option value="total"${e.mode === 'total' ? ' selected' : ''}>total</option></select></div>
+    <div><label>Kategori</label><select data-f="kategori">${opt}</select></div>
+    <div><label>Keterangan</label><input data-f="catatan" value="${esc(e.catatan)}"></div></div>
+    <p class="muted ctsub">Total: <b>${rp(tarifSat(e) * (e.qty || 1))}</b></p><div class="warns">${warnHtml(e, i)}</div>
+    <p><button class="btn" style="background:var(--upah)" data-act="kirimU" data-i="${i}">Isi ke form Upah</button></p></div>`;
+}
+function ctRender() {
+  const H = CT.hasil, box = $('ctHasil');
+  if (!H) { box.innerHTML = ''; return; }
+  let h = '';
+  if (!H.entri.length) h += `<div class="msg warn">❓ Saya belum menangkap barang, harga, atau upah dari catatan ini. Coba ucapkan lebih lengkap, misalnya: <i>“Beli semen 10 sak harga 65 ribu di Toko Jaya untuk pondasi”</i> atau <i>“Upah Pak Budi pasang bata 5 hari 150 ribu per hari untuk dinding”</i>.</div>`;
+  else {
+    h += `<div class="card"><b>Hasil analisis</b><div class="grid" style="margin-top:8px"><div><label>Tanggal</label><input type="date" id="ctTgl" value="${esc(H.tanggal)}"></div>
+      <div><label>Toko / Penjual (untuk material)</label><input id="ctToko" list="dlToko" value="${esc(H.toko)}"></div></div>`;
+    if (CT.conf != null && CT.conf < 0.7) h += `<div class="msg warn">🔊 Suara kurang jelas (keyakinan pengenalan ${Math.round(CT.conf * 100)}%). Periksa kata-katanya di kotak catatan, perbaiki, lalu tekan Analisis lagi.</div>`;
+    if (!H.toko && H.entri.some(e => e.tipe === 'm')) h += '<div class="msg info">ℹ️ Nama toko tidak disebut. Isi jika ada, agar bisa dibandingkan harga antar toko. Contoh ucapan: “di Toko Jaya”.</div>';
+    h += '</div>' + H.entri.map(kartuEntri).join('');
+    const nm = H.entri.filter(e => e.tipe === 'm').length;
+    if (nm) h += `<p class="row"><button class="btn" id="btnCtNota" style="background:var(--mat)">Masukkan ${nm} material ke Nota manual</button></p>`;
+  }
+  box.innerHTML = h;
+}
+function ctAnalisis() {
+  const teks = $('ctTeks').value.trim();
+  if (!teks) { $('ctMsg').innerHTML = '<div class="msg warn">❓ Catatan masih kosong. Tekan mikrofon dan bicara, atau ketuk kotak lalu pakai ikon mikrofon di keyboard.</div>'; return; }
+  $('ctMsg').innerHTML = '';
+  const r = uraiCatatan(teks);
+  CT.hasil = { tanggal: r.tanggal || hariIni(), toko: r.toko, entri: r.entri };
+  ctRender(); ctSimpanDraf();
+  const el = $('ctHasil'); if (el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+async function ctSimpanDraf(status) {
+  const teks = $('ctTeks').value.trim(); if (!teks) return;
+  if (!CT.id) CT.id = uid('c');
+  const lama = await DB.get('catatan', CT.id);
+  await DB.put('catatan', { id: CT.id, waktu: (lama && lama.waktu) || new Date().toISOString(), teks, status: status || (lama && lama.status) || 'baru' });
+  await sentuh(); ctDaftar();
+}
+async function ctDaftar() {
+  const l = (await DB.all('catatan')).sort((a, b) => String(b.waktu).localeCompare(String(a.waktu)));
+  $('ctList').innerHTML = l.length ? l.map(c => `<div class="tl"><div class="row" style="justify-content:space-between"><span class="muted">${esc(fmtWaktu(c.waktu))}</span><span class="badge ${c.status === 'baru' ? '' : 'pg'}">${c.status === 'baru' ? 'belum dipindah' : 'sudah dipindah'}</span></div>
+    <div style="margin:6px 0;white-space:pre-wrap">${esc(c.teks.length > 220 ? c.teks.slice(0, 220) + '…' : c.teks)}</div>
+    <button class="ln" data-ct="buka" data-id="${c.id}">Buka & analisis ulang</button><button class="ln" style="color:var(--bad)" data-ct="hapus" data-id="${c.id}">Hapus</button></div>`).join('') : '<p class="muted">Belum ada catatan tersimpan.</p>';
+}
+$('ctList').onclick = async e => {
+  const b = e.target.closest('[data-ct]'); if (!b) return;
+  if (b.dataset.ct === 'hapus') { if (!confirm('Hapus catatan ini?')) return; await DB.multi(['catatan'], C => C.delete(b.dataset.id)); if (CT.id === b.dataset.id) CT.id = null; await sentuh(); ctDaftar(); }
+  else { const c = await DB.get('catatan', b.dataset.id); if (!c) return; CT.id = c.id; $('ctTeks').value = c.teks; CT.conf = null; ctAnalisis(); }
+};
+$('btnCtAnalisis').onclick = ctAnalisis;
+$('btnCtBersih').onclick = () => { $('ctTeks').value = ''; $('ctLive').textContent = ''; CT.hasil = null; CT.id = null; CT.conf = null; $('ctMsg').innerHTML = ''; ctRender(); };
+$('btnCtSimpan').onclick = async () => { if (!$('ctTeks').value.trim()) return; await ctSimpanDraf(); $('ctMsg').innerHTML = '<div class="msg ok">Catatan tersimpan ✓</div>'; setTimeout(() => { $('ctMsg').innerHTML = ''; }, 2000); };
+$('ctHasil').oninput = e => {
+  const el = e.target, card = el.closest('[data-i]');
+  if (el.id === 'ctTgl') { CT.hasil.tanggal = el.value; return; }
+  if (el.id === 'ctToko') { CT.hasil.toko = el.value; return; }
+  if (!card || !el.dataset.f) return;
+  const en = CT.hasil.entri[+card.dataset.i], f = el.dataset.f;
+  en[f] = el.type === 'number' ? (el.value === '' ? (f === 'jumlah' || f === 'qty' ? null : 0) : parseFloat(el.value)) : el.value;
+  if (f === 'mode' && el.value !== '?') { const o = el.querySelector('option[value="?"]'); if (o) o.remove(); }
+  card.querySelector('.warns').innerHTML = warnHtml(en, +card.dataset.i);
+  const sub = card.querySelector('.ctsub b'); if (sub) sub.textContent = rp(en.tipe === 'm' ? hargaSat(en) * (en.jumlah || 1) : tarifSat(en) * (en.qty || 1));
+};
+$('ctHasil').onchange = e => { if (e.target.dataset && e.target.dataset.f) { const c = e.target.closest('[data-i]'); if (c) ctRender(); } };
+$('ctHasil').onclick = e => {
+  const b = e.target.closest('[data-act]'); if (b) {
+    const i = +b.dataset.i, en = CT.hasil.entri[i];
+    if (b.dataset.act === 'del') CT.hasil.entri.splice(i, 1);
+    else if (b.dataset.act === 'fix') {
+      const k = b.dataset.k;
+      if (k === 'mode-satuan') en.mode = 'satuan'; else if (k === 'mode-total') en.mode = 'total';
+      else if (k === 'x1000') { if (en.tipe === 'm') en.harga *= 1000; else en.tarif *= 1000; } else if (k === 'ok') en.ok = true;
+    } else if (b.dataset.act === 'kirimU') return ctKeUpah(i);
+    ctRender(); return;
+  }
+  if (e.target.id === 'btnCtNota') ctKeNota();
+};
+function ctMasalah(e) {
+  return peringatan(e).filter(x => x.q).map(x => x.m);
+}
+function ctKeNota() {
+  const H = CT.hasil, ms = H.entri.filter(e => e.tipe === 'm'), mas = [];
+  ms.forEach(e => { ctMasalah(e).forEach(m => mas.push((e.nama || 'Barang tanpa nama') + ': ' + m)); });
+  if (mas.length) { $('ctMsg').innerHTML = '<div class="msg warn"><b>Lengkapi dulu sebelum dimasukkan:</b><br>' + mas.map(esc).join('<br>') + '</div>'; $('ctMsg').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  $('ctMsg').innerHTML = '';
+  const items = ms.map(e => ({ nama: e.nama, jumlah: e.jumlah || 1, satuan: e.satuan, harga: Math.round(hargaSat(e) * 100) / 100, kategori: e.kategori, catatan: e.catatan }));
+  cur = {}; tampilBukti(null);
+  tab('nota');
+  $('status').innerHTML = '<div class="msg info">Terisi dari Catatan suara. Periksa isinya, lalu tekan Simpan.</div>';
+  bukaForm({ tanggal: H.tanggal, toko: H.toko, items, catatan: 'Dari catatan suara' }, 'Nota dari catatan suara (periksa dulu)');
+  ctSimpanDraf('dipindah');
+  $('formNota').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function ctKeUpah(i) {
+  const e = CT.hasil.entri[i], mas = ctMasalah(e);
+  if (mas.length) { $('ctMsg').innerHTML = '<div class="msg warn"><b>Lengkapi dulu:</b><br>' + mas.map(esc).join('<br>') + '</div>'; return; }
+  tab('upah'); resetUpah();
+  $('uTgl').value = CT.hasil.tanggal; $('uNama').value = e.nama; $('uKerja').value = e.pekerjaan; $('uQty').value = e.qty || 1;
+  $('uTarif').value = Math.round(tarifSat(e) * 100) / 100; $('uKat').innerHTML = optKat(e.kategori); $('uCat').value = e.catatan || 'Dari catatan suara'; hitungU();
+  CT.hasil.entri.splice(i, 1); ctSimpanDraf(CT.hasil.entri.length ? undefined : 'dipindah'); ctRender();
+  $('uMsg').innerHTML = '<div class="msg info">Terisi dari Catatan suara. Periksa lalu tekan Simpan Upah.</div>';
+}
+/* mikrofon di dalam aplikasi (jika perangkat mendukung) */
+const SRK = window.SpeechRecognition || window.webkitSpeechRecognition;
+const IOS_STANDALONE = (navigator.standalone === true) && /iPad|iPhone|iPod/.test(navigator.userAgent + (navigator.maxTouchPoints > 1 ? ' iPad' : ''));
+function ctSiapMic() {
+  const info = $('ctInfo');
+  if (!SRK) { $('btnMic').style.display = 'none'; info.innerHTML = '<div class="msg info">Browser ini tidak punya pengenalan suara bawaan. Ketuk kotak catatan di bawah, lalu tekan <b>ikon mikrofon di keyboard</b> iPad (Dikte) dan bicara.</div>'; return; }
+  if (IOS_STANDALONE) { $('btnMic').style.display = 'none'; info.innerHTML = '<div class="msg info">Pada aplikasi di Layar Utama iPad, pengenalan suara bawaan browser dibatasi Apple. Caranya: ketuk kotak catatan di bawah, tekan <b>ikon mikrofon di keyboard</b> (Dikte), lalu bicara. Setelah selesai tekan <b>Analisis catatan</b>.</div>'; return; }
+  info.innerHTML = '<label style="display:flex;gap:8px;align-items:center;font-size:14px;color:#202124"><input type="checkbox" id="ctLokal" style="width:auto"> Utamakan pengenalan di perangkat (offline) jika tersedia</label>';
+}
+$('btnMic').onclick = () => {
+  if (CT.dengar && CT.rec) { CT.rec.stop(); return; }
+  let rec;
+  try { rec = new SRK(); } catch (err) { $('ctMsg').innerHTML = '<div class="msg bad">Pengenalan suara tidak bisa dijalankan. Pakai ikon mikrofon di keyboard.</div>'; return; }
+  rec.lang = 'id-ID'; rec.continuous = true; rec.interimResults = true;
+  const lokal = $('ctLokal') && $('ctLokal').checked; if (lokal && 'processLocally' in rec) rec.processLocally = true;
+  let adaGalat = false, dasar = $('ctTeks').value.trim(), confs = [];
+  rec.onresult = ev => {
+    let fin = '', interim = '';
+    for (let i = 0; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) { fin += r[0].transcript + ' '; if (r[0].confidence) confs.push(r[0].confidence); } else interim += r[0].transcript; }
+    $('ctTeks').value = (dasar + ' ' + fin).trim(); $('ctLive').textContent = interim ? '… ' + interim : '';
+  };
+  rec.onerror = ev => {
+    adaGalat = true; const k = ev.error, p = {
+      'not-allowed': 'Izin mikrofon ditolak. Izinkan mikrofon untuk situs ini di pengaturan browser.', 'service-not-allowed': 'Pengenalan suara tidak diizinkan di sini. Pakai ikon mikrofon di keyboard iPad.',
+      'no-speech': 'Tidak ada suara yang terdengar. Dekatkan perangkat ke mulut dan coba lagi.', 'audio-capture': 'Mikrofon tidak terdeteksi.',
+      'network': 'Pengenalan suara perlu internet di perangkat ini. Untuk offline, pakai ikon mikrofon di keyboard (Dikte) atau aktifkan opsi offline.',
+      'language-not-supported': 'Bahasa Indonesia untuk pengenalan di perangkat belum terpasang. Matikan opsi offline atau pasang paket bahasa Indonesia.' }[k] || ('Pengenalan suara gagal (' + k + ').');
+    if (k === 'language-not-supported' && $('ctLokal')) $('ctLokal').checked = false;
+    $('ctMsg').innerHTML = `<div class="msg warn">❓ ${esc(p)}</div>`;
+  };
+  rec.onend = () => {
+    CT.dengar = false; $('btnMic').classList.remove('mic-on'); $('btnMic').lastChild.textContent = ' Mulai bicara'; $('ctLive').textContent = '';
+    CT.conf = confs.length ? confs.reduce((a, b) => a + b, 0) / confs.length : null;
+    if (!adaGalat && $('ctTeks').value.trim()) ctAnalisis();
+  };
+  try { rec.start(); CT.rec = rec; CT.dengar = true; $('btnMic').classList.add('mic-on'); $('btnMic').lastChild.textContent = ' Berhenti'; $('ctMsg').innerHTML = ''; }
+  catch (err) { $('ctMsg').innerHTML = `<div class="msg bad">${esc(err.message)}</div>`; }
+};
+
 /* ---------- Mulai ---------- */
 (async function init() {
   try {
-    await DB.open(); await loadSet();
+    await DB.open(); await loadSet(); await loadMeta(); ctSiapMic(); ctDaftar();
     $('uKat').innerHTML = optKat(); $('uTgl').value = hariIni(); hitungU(); cekAI(); rekap(); $('promptBox').value = promptNota(true); isiDatalist(); resetPg();
     tampilCuaca(); muatCuaca(); perbaruiPeriode();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
